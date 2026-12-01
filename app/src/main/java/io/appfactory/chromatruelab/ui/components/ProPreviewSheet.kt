@@ -24,9 +24,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -37,8 +39,10 @@ fun ProPreviewBottomSheet(
     onViewPlans: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
@@ -74,13 +78,13 @@ fun ProPreviewBottomSheet(
             Spacer(modifier = Modifier.height(4.dp))
             Button(
                 onClick = onViewPlans,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("pro_sheet_view_plans_button"),
             ) {
                 Text("View Pro Plans", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pro_sheet_dismiss_button"),
             ) {
                 Text("Continue with Free Tier", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

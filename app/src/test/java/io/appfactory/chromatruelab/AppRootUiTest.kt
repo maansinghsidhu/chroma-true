@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import io.appfactory.chromatruelab.data.local.ChromaDatabase
@@ -105,17 +107,21 @@ class AppRootUiTest {
         composeRule.onNodeWithText("D65 CAL", substring = true).assertIsDisplayed()
 
         composeRule.onNodeWithText("Surface AI").performScrollTo().performClick()
-        composeRule.onNodeWithText("Preview Pro").performClick()
+        composeRule.onNodeWithText("Preview Pro").performScrollTo().performClick()
         composeRule.onNodeWithText("ChromaTrue Pro Studio").assertIsDisplayed()
-        composeRule.onNodeWithText("View Pro Plans").assertIsDisplayed()
+        composeRule.onNodeWithTag("pro_sheet_view_plans_button").assertIsDisplayed()
         composeRule.onNodeWithText("Continue with Free Tier").assertIsDisplayed()
 
-        composeRule.onNodeWithText("View Pro Plans").performClick()
+        // ModalBottomSheet uses a secondary Dialog window; trigger its wired button semantics action in Robolectric
+        composeRule.onNodeWithTag("pro_sheet_view_plans_button").performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(timeoutMillis = 3_000) {
             composeRule.onAllNodesWithText("Free vs. Pro Studio").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Free vs. Pro Studio").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithText("Inspector").fetchSemanticsNodes().isNotEmpty()
+        }
 
         composeRule.onNodeWithText("Inspector").performClick()
         composeRule.onNodeWithText("Preview Pro Multi-Light Cards").performScrollTo().assertIsDisplayed()

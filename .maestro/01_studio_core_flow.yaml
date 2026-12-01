@@ -33,8 +33,22 @@ appId: io.appfactory.chromatruelab
     centerElement: true
 - assertVisible: "Perceptual CIELAB ΔE2000 Matches"
 
-# Return to Studio, calibrate white paper, save swatch, and verify in Boards
+# Return to Studio, test Pro Studio preview sheet navigation to Plans, then calibrate & save
 - tapOn: "Studio"
+- scrollUntilVisible:
+    element: "Surface AI"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Surface AI"
+- scrollUntilVisible:
+    element: "Preview Pro"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Preview Pro"
+- assertVisible: "ChromaTrue Pro Studio"
+- tapOn: "View Pro Plans"
+- assertVisible: "Free vs. Pro Studio"
+- back
 - scrollUntilVisible:
     element: "White Cal"
     direction: DOWN
