@@ -1,0 +1,240 @@
+package io.appfactory.chromatruelab
+
+import android.content.Context
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ApplicationProvider
+import io.appfactory.chromatruelab.data.local.ChromaDatabase
+import io.appfactory.chromatruelab.data.preferences.ChromaUserSettings
+import io.appfactory.chromatruelab.platform.AppTier
+import io.appfactory.chromatruelab.ui.ChromaTrueApp
+import io.appfactory.chromatruelab.ui.theme.ChromaTrueTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class AppRootUiTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        ChromaDatabase.closeAndReset()
+        resetContainerState(context, shutdownTts = false)
+    }
+
+    @After
+    fun tearDown() {
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.DESTROYED)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        resetContainerState(context, shutdownTts = true)
+        ChromaDatabase.closeAndReset()
+    }
+
+    private fun resetContainerState(
+        context: Context,
+        shutdownTts: Boolean,
+    ) {
+        runBlocking {
+            val container = AppContainer(context)
+            withContext(Dispatchers.IO) {
+                runCatching { container.swatchDao.getAllSwatchesSync() }
+                if (shutdownTts) {
+                    // Allow any cancelled Room/arch_disk_io Flow queries from the destroyed Activity to settle
+                    delay(120L)
+                }
+            }
+            container.entitlementRepository.setPreviewTier(AppTier.FREE)
+            container.accountAuthRepository.signOut()
+            container.preferencesRepository.updateSettings { ChromaUserSettings() }
+            container.preferencesRepository.clearCalibration()
+            if (shutdownTts) {
+                container.ttsSpeaker.shutdown()
+            }
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun studio_initialRenderAndFreeTierFlow() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val container = AppContainer(context)
+        composeRule.setContent {
+            ChromaTrueApp(container = container)
+        }
+
+        composeRule.onNodeWithText("Studio").assertIsDisplayed()
+        composeRule.onNodeWithText("Optical Reference & Photo Bench").assertIsDisplayed()
+        composeRule.onNodeWithText("AUTO AWB").assertIsDisplayed()
+        composeRule.onNodeWithText("White Cal").assertIsDisplayed()
+        composeRule.onNodeWithText("Save").assertIsDisplayed()
+        composeRule.onNodeWithText("Inspect").assertIsDisplayed()
+
+        composeRule.onNodeWithText("RAL 6003 Olive").performScrollTo().performClick()
+        composeRule.onNodeWithText("#424632", substring = true).assertIsDisplayed()
+
+        composeRule.onNodeWithText("White Cal").performClick()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithText("D65 CAL", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("D65 CAL", substring = true).assertIsDisplayed()
+
+        composeRule.onNodeWithText("Surface AI").performScrollTo().performClick()
+        composeRule.onNodeWithText("Preview Pro").performClick()
+        composeRule.onNodeWithText("ChromaTrue Pro Studio").assertIsDisplayed()
+        composeRule.onNodeWithText("Preview Pro (Free Until Play Launch)").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Continue with Free Tier").performClick()
+        composeRule.onNodeWithText("Inspector").performClick()
+        composeRule.onNodeWithText("Preview Pro Multi-Light Cards").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithText("Boards").performClick()
+        composeRule.onNodeWithText("Preview Pro Export Studio").assertIsDisplayed()
+    }
+
+    @Test
+    fun proTierUnlock_unlocksSurfaceAiMultiLightAndExports() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val container = AppContainer(context)
+        composeRule.setContent {
+            ChromaTrueApp(container = container)
+        }
+
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("Preview Pro (Free Until Play Launch)").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithText("◆ PRO ACTIVE").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("◆ PRO ACTIVE").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Switch to Free Tier").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithText("Inspector").performClick()
+        composeRule.onNodeWithText("Lock Light A").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Lock Light B").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Lock Light A").performClick()
+        composeRule.onNodeWithText("Lock Light B").performClick()
+        composeRule.onNodeWithText("Save Multi-Light Card").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithText("Boards").performClick()
+        composeRule.onNodeWithText("SVG Board").assertIsDisplayed()
+        composeRule.onNodeWithText("CSS & Color.kt").assertIsDisplayed()
+        composeRule.onNodeWithText("Adobe ASE").assertIsDisplayed()
+        composeRule.onNodeWithText("Printable PDF").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h700dp-xxhdpi")
+    fun darkTheme_wideLayout_andAccessibilitySemantics() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val container = AppContainer(context)
+        composeRule.setContent {
+            ChromaTrueTheme(darkTheme = true) {
+                ChromaTrueApp(
+                    container = container,
+                    widthSizeClass = WindowWidthSizeClass.Expanded,
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Speak color name aloud").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Sample aperture Standard 5×5").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Inspect photo from gallery").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 1.5f)
+    fun compactHighFontScale_scrollsActionsAndSavesToBoards() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val container = AppContainer(context)
+        composeRule.setContent {
+            ChromaTrueApp(container = container)
+        }
+
+        composeRule.onNodeWithText("White Cal").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+        composeRule.onNodeWithText("Inspect").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithText("Boards").performClick()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithText("Saved Swatches (1)").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Saved Swatches (1)").assertIsDisplayed()
+    }
+
+    @Test
+    fun optionalAccountSignIn_togglesCleanlyInSettingsAndBoards() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val container = AppContainer(context)
+        composeRule.setContent {
+            ChromaTrueApp(container = container)
+        }
+
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("Optional Account & Sync Readiness").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("account_sign_in_button").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithText("Sign Out").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Sign Out").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithText("Boards").performClick()
+        composeRule.onNodeWithText("Swatch Backup & Sync").assertIsDisplayed()
+        composeRule.onNodeWithText("Sign Out").performClick()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithText("Connect").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Connect").assertIsDisplayed()
+    }
+
+    @Test
+    fun studio_resistorAndProSurfaceAi_renderAndExtract() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val container = AppContainer(context)
+        runBlocking { container.entitlementRepository.setPreviewTier(AppTier.PRO) }
+        composeRule.setContent {
+            ChromaTrueApp(container = container)
+        }
+
+        composeRule.onNodeWithText("Resistor & Wire").performScrollTo().performClick()
+        composeRule
+            .onNodeWithText("Align 4 resistor bands", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithText("Surface AI").performScrollTo().performClick()
+        composeRule.onNodeWithText("Isolate").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule
+                .onAllNodesWithText("Glare/Shadow Rejected", substring = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        composeRule
+            .onNodeWithText("Glare/Shadow Rejected", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+}

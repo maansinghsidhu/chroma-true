@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<defaultsMap>
+    <entry>
+        <key>pro_preview_enabled</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>default_delta_e_threshold</key>
+        <value>3.5</value>
+    </entry>
+</defaultsMap>

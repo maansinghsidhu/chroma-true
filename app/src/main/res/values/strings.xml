@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChromaTrue</string>
+    <string name="widget_description">Pinned ChromaTrue swatches, room calibration CCT, and 1-tap color launch</string>
+    <string name="tile_color_blind_eye">Color-Blind Eye</string>
+    <string name="shortcut_loupe_short">Color Loupe</string>
+    <string name="shortcut_loupe_long">Open live calibrated color loupe</string>
+    <string name="shortcut_eye_short">Color-Blind HUD</string>
+    <string name="shortcut_eye_long">Launch live daltonization &amp; spoken namer</string>
+    <string name="shortcut_resistor_short">Resistor Check</string>
+    <string name="shortcut_resistor_long">Decode resistor bands &amp; wire pairs</string>
+</resources>

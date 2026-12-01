@@ -1,0 +1,32 @@
+ChromaTrue is a calibrated color detector camera offline and paint color matcher camera built for true-to-life accuracy under any lighting.
+Designed as a color blind camera helper no ads interrupt, it pairs an instant ral color scanner offline engine with spoken color names and perceptual CIELAB science.
+No predatory weekly subscriptions and no mandatory sign-up walls—just an unbiased optical darkroom studio in your pocket. All color measurement, calibration, daltonization, and AI surface segmentation run 100% offline on-device with zero ads.
+
+WHY CHROMATRUE IS DIFFERENT
+Most color apps tint their interface and ignore lighting casts, skewing what your eyes and camera see. ChromaTrue frames the live viewfinder in a color-neutral 18% carbon-grey darkroom (and D65 daylight proofing paper in light mode) so colors are judged without simultaneous-contrast bias. Every match grade pairs color with distinct geometric shapes (● EXACT, ◆ CLOSE, ▲ SHIFT, ✖ DISTANT) so you never rely on hue alone.
+
+FREE FEATURES (100% FREE, NO ADS)
+• Live CameraX Optical Loupe: Adjustable sampling aperture (1px, 9px, 25px, 64px) averages out sensor noise and halftone dots in real time.
+• 1-Tap White-Paper Light Calibration: Point at any white sheet or napkin to neutralize warm indoor LED or incandescent color cast via von Kries adaptation.
+• Color-Blindness Accessibility HUD: Real-time Protanopia, Deuteranopia, and Tritanopia daltonization filters (AGSL shader on Android 13+, ColorMatrix fallback on Android 8–12) plus plain-English & offline Text-to-Speech color naming.
+• Perceptual CIELAB ΔE2000 Matching: Instant lookup against bundled open RAL Classic, CSS/Web, and standard paint-family tables with tabular HEX, RGB, HSL, OKLCH, CMYK, and L*a*b* values.
+• Resistor & Wire Quick-Check Mode: Dedicated 4-band resistor and twisted-pair wire reticle.
+• Local Swatches & Photo Fallback: Save swatches offline in Room and inspect gallery photos even without camera access.
+
+PRO STUDIO & ON-DEVICE AI FEATURES
+• Semantic Surface Segmentation: On-device TFLite segmentation with glare and shadow outlier filtering—tap a wall, sofa, garment, or painting to isolate its true surface color.
+• 5-Swatch CIELAB K-Means Palette Extractor: Extract dominant surface palettes with complementary, split-complementary, triadic, analogous, and trim/accent suggestions.
+• Multi-Light Comparison Cards: Compare Daylight vs. Warm Indoor Bulb captures side by side with a ΔE2000 shift warning before buying paint.
+• Offline Export Studio: Export swatch boards to SVG, CSS custom properties, Jetpack Compose Color.kt, Adobe ASE, or printable PDF cards.
+• Honest Preview: All Pro AI tools run 100% on-device and can be previewed directly via the Settings Free ↔ Pro switcher.
+
+NATIVE ANDROID SUPERPOWERS
+• Quick Settings Tile ("Color-Blind Eye"): Launch live daltonization and spoken color naming from anywhere.
+• Jetpack Glance Home Widget: Pin up to 4 project swatches with HEX codes, calibration status, and 1-tap launch.
+• Android Share Target: Share any image from Gallery or Browser straight into the calibrated inspector.
+• App Shortcuts: Jump directly to Live Color Loupe, Color-Blind HUD, or Resistor Quick-Check.
+
+PRIVACY & OPEN SOURCE TRANSPARENCY
+• Zero ads and zero mandatory sign-up across every build—every Free and Pro optical/AI feature runs 100% offline on-device.
+• Open-source Kotlin & Jetpack Compose: F-Droid / FOSS builds have zero INTERNET permission, zero analytics, and zero Google Services.
+• Google Play builds support optional Google Sign-In and optional Firebase Crashlytics/Analytics/Remote Config diagnostics while keeping all camera and color lab features completely offline.

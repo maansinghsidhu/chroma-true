@@ -1,0 +1,778 @@
+package io.appfactory.chromatruelab.ui.screens.studio
+
+import android.graphics.Bitmap
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.FlashlightOff
+import androidx.compose.material.icons.outlined.FlashlightOn
+import androidx.compose.material.icons.outlined.PauseCircle
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.appfactory.chromatruelab.domain.model.DaltonizationMode
+import io.appfactory.chromatruelab.domain.model.ResistorDecodedResult
+import io.appfactory.chromatruelab.domain.model.ReticleMode
+import io.appfactory.chromatruelab.domain.model.SampledColorInfo
+import io.appfactory.chromatruelab.domain.model.SurfaceExtractionResult
+import io.appfactory.chromatruelab.domain.model.VisionFilterIntent
+import io.appfactory.chromatruelab.platform.AppTier
+import io.appfactory.chromatruelab.ui.components.DeltaEBadge
+import io.appfactory.chromatruelab.ui.components.ProInstrumentBadge
+import io.appfactory.chromatruelab.ui.components.SwatchChipSquare
+import io.appfactory.chromatruelab.ui.theme.ChromaTabularMetricStyle
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun StudioTelemetryBar(
+    state: StudioUiState,
+    onAction: (StudioAction) -> Unit,
+    onOpenPhotoPicker: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            CalibrationPill(
+                label = state.calibration.label,
+                isCalibrated = state.calibration.isCalibrated,
+                onClick = { if (state.calibration.isCalibrated) onAction(StudioAction.CLEAR_CALIBRATION) },
+            )
+            TelemetryActionIcons(
+                state = state,
+                onAction = onAction,
+                onOpenPhotoPicker = onOpenPhotoPicker,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CalibrationPill(
+    label: String,
+    isCalibrated: Boolean,
+    onClick: () -> Unit,
+) {
+    val bg =
+        if (isCalibrated) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+    val tint =
+        if (isCalibrated) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    val textColor =
+        if (isCalibrated) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+    Surface(
+        modifier =
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .let { mod -> if (isCalibrated) mod.clickable(onClick = onClick) else mod }
+            .semantics {
+                contentDescription =
+                    if (isCalibrated) "Calibration status $label, tap to reset" else "Calibration status $label"
+            },
+        shape = RoundedCornerShape(10.dp),
+        color = bg,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(Icons.Outlined.WbSunny, contentDescription = null, modifier = Modifier.size(16.dp), tint = tint)
+            Text(label, style = ChromaTabularMetricStyle, color = textColor, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun TelemetryActionIcons(
+    state: StudioUiState,
+    onAction: (StudioAction) -> Unit,
+    onOpenPhotoPicker: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val ttsDesc = if (state.isTtsAutoSpeak) "Disable spoken color cues" else "Enable spoken color cues"
+    val freezeDesc = if (state.isFrozen) "Resume live sampling" else "Freeze frame"
+    val torchDesc = if (state.torchEnabled) "Turn off flashlight" else "Turn on flashlight"
+
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            modifier =
+            Modifier
+                .widthIn(min = 48.dp)
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onAction(StudioAction.CYCLE_APERTURE)
+                }.semantics { contentDescription = "Sample aperture ${state.aperture.description}" },
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                Text(state.aperture.label, style = ChromaTabularMetricStyle.copy(fontWeight = FontWeight.Bold))
+            }
+        }
+        IconButton(
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onAction(StudioAction.TOGGLE_AUTO_TTS)
+            },
+            modifier = Modifier.size(48.dp),
+        ) {
+            val tint =
+                if (state.isTtsAutoSpeak) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = ttsDesc, tint = tint)
+        }
+        IconButton(
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onAction(StudioAction.TOGGLE_FROZEN)
+            },
+            modifier = Modifier.size(48.dp),
+        ) {
+            val icon = if (state.isFrozen) Icons.Outlined.PlayCircle else Icons.Outlined.PauseCircle
+            val tint =
+                if (state.isFrozen) {
+                    MaterialTheme.colorScheme.tertiary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            Icon(icon, contentDescription = freezeDesc, tint = tint)
+        }
+        IconButton(onClick = { onAction(StudioAction.TOGGLE_TORCH) }, modifier = Modifier.size(48.dp)) {
+            val icon = if (state.torchEnabled) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff
+            val tint =
+                if (state.torchEnabled) {
+                    MaterialTheme.colorScheme.tertiary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            Icon(icon, contentDescription = torchDesc, tint = tint)
+        }
+        IconButton(onClick = onOpenPhotoPicker, modifier = Modifier.size(48.dp)) {
+            Icon(
+                Icons.Outlined.PhotoLibrary,
+                contentDescription = "Inspect photo from gallery",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+fun ReticleAndVisionControls(
+    state: StudioUiState,
+    onSelectReticle: (ReticleMode) -> Unit,
+    onSelectDaltonization: (DaltonizationMode) -> Unit,
+    onToggleIntent: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ReticleMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = state.reticleMode == mode,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelectReticle(mode)
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    label = {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(mode.label)
+                            if (mode == ReticleMode.SURFACE) {
+                                ProInstrumentBadge(isProActive = state.tier == AppTier.PRO)
+                            }
+                        }
+                    },
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DaltonizationMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = state.daltonizationMode == mode,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelectDaltonization(mode)
+                    },
+                    modifier =
+                    Modifier.heightIn(min = 48.dp).semantics { contentDescription = mode.title },
+                    label = { Text("${mode.glyph} ${mode.shortCode}") },
+                )
+            }
+            if (state.daltonizationMode != DaltonizationMode.NONE) {
+                FilterChip(
+                    selected = state.filterIntent == VisionFilterIntent.SIMULATE,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onToggleIntent()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    label = { Text(state.filterIntent.label) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SpecimenReadoutCard(
+    state: StudioUiState,
+    onAction: (StudioAction) -> Unit,
+    onOpenInspector: () -> Unit,
+    onPreviewProSurface: () -> Unit,
+    onRunSurfaceSegmentNow: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val sample = state.sampledColor
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            SpecimenHeaderRow(sample = sample, onSpeakNow = { onAction(StudioAction.SPEAK_NOW) })
+            SpecimenMetricsBlock(sample = sample)
+            when (state.reticleMode) {
+                ReticleMode.RESISTOR -> ResistorDecodeStrip(result = state.resistorResult)
+                ReticleMode.SURFACE ->
+                    SurfaceExtractionStrip(
+                        tier = state.tier,
+                        extraction = state.surfaceExtraction,
+                        isSegmenting = state.isSegmentingSurface,
+                        hasPhotoOrCamera = state.loadedPhotoBitmap != null || state.cameraAvailable,
+                        onPreviewPro = onPreviewProSurface,
+                        onRunSurface = onRunSurfaceSegmentNow,
+                    )
+                ReticleMode.LOUPE -> Unit
+            }
+            SpecimenActionsRow(onAction = onAction, onOpenInspector = onOpenInspector)
+        }
+    }
+}
+
+@Composable
+private fun SpecimenHeaderRow(
+    sample: SampledColorInfo,
+    onSpeakNow: () -> Unit,
+) {
+    val animatedSwatch by animateColorAsState(
+        targetValue = Color(sample.calibratedArgb),
+        animationSpec = tween(durationMillis = 120),
+        label = "specimen_swatch",
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier =
+            Modifier
+                .size(54.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(animatedSwatch)
+                .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+                .semantics { contentDescription = "Sampled color swatch ${sample.hex}" },
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = sample.plainEnglishName,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            sample.bestMatch?.let { best ->
+                Text(
+                    text = "${best.entry.code} · ${best.entry.name}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        IconButton(onClick = onSpeakNow, modifier = Modifier.size(48.dp)) {
+            Icon(
+                Icons.AutoMirrored.Outlined.VolumeUp,
+                contentDescription = "Speak color name aloud",
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SpecimenMetricsBlock(sample: SampledColorInfo) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        sample.bestMatch?.let { best ->
+            DeltaEBadge(
+                deltaE = best.deltaE2000,
+                grade = best.grade,
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
+        }
+        Text(
+            text = "${sample.hex}  RGB(${sample.red},${sample.green},${sample.blue})",
+            style = ChromaTabularMetricStyle,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.align(Alignment.CenterVertically),
+        )
+    }
+    val labText =
+        "L*a*b*(${"%.1f".format(sample.lab.l)}, ${"%.1f".format(sample.lab.a)}, ${"%.1f".format(sample.lab.b)})"
+    val oklchText =
+        "OKLCH(${"%.2f".format(sample.oklch.l)}, ${"%.2f".format(sample.oklch.c)}, ${"%.0f".format(sample.oklch.h)}°)"
+    Text(
+        text = "$labText · $oklchText",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SpecimenActionsRow(
+    onAction: (StudioAction) -> Unit,
+    onOpenInspector: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val compactPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedButton(
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onAction(StudioAction.CALIBRATE_WHITE_PAPER)
+            },
+            contentPadding = compactPadding,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Icon(Icons.Outlined.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text("White Cal", maxLines = 2)
+        }
+        FilledTonalButton(
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onAction(StudioAction.SAVE_SWATCH)
+            },
+            contentPadding = compactPadding,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text("Save", maxLines = 2)
+        }
+        Button(
+            onClick = onOpenInspector,
+            contentPadding = compactPadding,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Icon(Icons.Outlined.Science, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text("Inspect", maxLines = 2)
+        }
+    }
+}
+
+@Composable
+private fun ResistorDecodeStrip(result: ResistorDecodedResult?) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (result == null || result.bands.isEmpty()) {
+                Text(
+                    text = "Align 4 resistor bands across the center reticle strip to decode Ohms.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "${result.formattedOhms}  ${result.toleranceText}",
+                        style = ChromaTabularMetricStyle.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        result.bands.forEachIndexed { idx, b ->
+                            Column(
+                                modifier =
+                                Modifier.semantics { contentDescription = "Band ${idx + 1}: ${b.label}" },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Box(
+                                    modifier =
+                                    Modifier
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(b.argb))
+                                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                                )
+                                Text(
+                                    text = b.label.take(3).uppercase(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+                Text(
+                    text = result.wirePairLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SurfaceExtractionStrip(
+    tier: AppTier,
+    extraction: SurfaceExtractionResult?,
+    isSegmenting: Boolean,
+    hasPhotoOrCamera: Boolean,
+    onPreviewPro: () -> Unit,
+    onRunSurface: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            when {
+                tier == AppTier.FREE -> SurfaceFreePromptRow(onPreviewPro)
+                isSegmenting ->
+                    Text(
+                        text = "Running on-device surface segmentation & CIELAB K-Means...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                extraction != null -> SurfacePaletteResultStrip(extraction)
+                else -> SurfaceReadyPromptRow(hasPhotoOrCamera, onRunSurface)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SurfaceFreePromptRow(onPreviewPro: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Pro Surface AI & 5-Swatch K-Means", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = "Isolate walls/fabrics & filter glare/shadows offline.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        FilledTonalButton(onClick = onPreviewPro, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text("Preview Pro")
+        }
+    }
+}
+
+@Composable
+private fun SurfacePaletteResultStrip(extraction: SurfaceExtractionResult) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SurfaceMaskPreviewThumbnail(extraction = extraction)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = extraction.engineUsed,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = "Glare/Shadow Rejected: ${(extraction.rejectedOutlierFraction * 100).toInt()}%",
+                style = ChromaTabularMetricStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        extraction.dominantPalette.forEach { sw ->
+            Column(
+                modifier = Modifier.semantics { contentDescription = "Palette swatch ${sw.plainName} ${sw.hex}" },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                SwatchChipSquare(argb = sw.argb, sizeDp = 32)
+                Text(sw.hex, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SurfaceMaskPreviewThumbnail(
+    extraction: SurfaceExtractionResult,
+    modifier: Modifier = Modifier,
+) {
+    val validDims = extraction.maskWidth > 0 && extraction.maskHeight > 0
+    val pixels =
+        extraction.maskPreviewArgb
+            ?.takeIf { validDims && it.size >= extraction.maskWidth * extraction.maskHeight }
+            ?: return
+    val maskBitmap =
+        remember(pixels, extraction.maskWidth, extraction.maskHeight) {
+            Bitmap
+                .createBitmap(
+                    pixels,
+                    extraction.maskWidth,
+                    extraction.maskHeight,
+                    Bitmap.Config.ARGB_8888,
+                ).asImageBitmap()
+        }
+    Surface(
+        modifier = modifier.size(48.dp),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Image(
+            bitmap = maskBitmap,
+            contentDescription = "Surface AI mask preview",
+            contentScale = ContentScale.Crop,
+            filterQuality = FilterQuality.None,
+            modifier = Modifier.size(48.dp),
+        )
+    }
+}
+
+@Composable
+private fun SurfaceReadyPromptRow(
+    hasPhotoOrCamera: Boolean,
+    onRunSurface: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text =
+            if (hasPhotoOrCamera) {
+                "Tap anywhere on stage or isolate center surface."
+            } else {
+                "Load a photo or enable camera to isolate a surface."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        FilledTonalButton(onClick = onRunSurface, modifier = Modifier.heightIn(min = 48.dp)) { Text("Isolate") }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun OpticalBenchFallbackStage(
+    hasCameraPermission: Boolean,
+    cameraAvailable: Boolean,
+    onRequestCamera: () -> Unit,
+    onPickPhoto: () -> Unit,
+    onSelectSampleArgb: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val referenceSwatches =
+        listOf(
+            "RAL 6003 Olive" to 0xFF424632.toInt(),
+            "Signal Red" to 0xFFB81D13.toInt(),
+            "Cobalt Blue" to 0xFF1F3057.toInt(),
+            "Swiss Coffee" to 0xFFEDE8DC.toInt(),
+            "Terracotta" to 0xFFB85A3A.toInt(),
+            "Teal Mineral" to 0xFF1E5F5E.toInt(),
+            "Ochre Yellow" to 0xFFD99B16.toInt(),
+            "White Paper" to 0xFFFDFBF4.toInt(),
+        )
+    val hint =
+        when {
+            !hasCameraPermission ->
+                "Enable camera for live real-time loupe, or test white-paper calibration & " +
+                    "CIELAB matching on reference patches or any photo."
+            !cameraAvailable ->
+                "No hardware camera detected. Inspect any shared/gallery photo or tap calibrated patches below."
+            else -> "Tap any reference patch below or enable live camera."
+        }
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Optical Reference & Photo Bench", style = MaterialTheme.typography.titleMedium)
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!hasCameraPermission) {
+                    Button(onClick = onRequestCamera, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        Icon(Icons.Outlined.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Enable Camera")
+                    }
+                }
+                OutlinedButton(onClick = onPickPhoto, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Inspect Photo")
+                }
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                referenceSwatches.forEach { (label, argb) ->
+                    Surface(
+                        modifier =
+                        Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onSelectSampleArgb(argb) },
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            SwatchChipSquare(argb = argb, sizeDp = 24)
+                            Text(label, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

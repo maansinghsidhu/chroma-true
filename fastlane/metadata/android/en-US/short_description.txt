@@ -1,0 +1,1 @@
+Offline camera color detector, paint matcher & color-blind helper. Zero ads.

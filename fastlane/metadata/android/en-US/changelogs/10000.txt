@@ -1,0 +1,8 @@
+ChromaTrue v1.0.0 — Calibrated Color Lab
+
+• Live CameraX loupe (1px/9px/25px/64px) & split comparison ring
+• 1-tap white-paper von Kries calibration
+• Real-time Protan/Deutan/Tritan daltonization & offline TTS naming
+• CIELAB ΔE2000 RAL/CSS/paint match + Resistor reticle
+• Pro on-device segmentation, 5-swatch K-Means, multi-light compare & SVG/CSS/ASE/PDF export
+• Quick Settings Tile, Glance Widget & Share Target — 100% offline core, zero ads
