@@ -75,6 +75,7 @@ fun StudioScreen(
     isWideLayout: Boolean,
     snackbarHostState: SnackbarHostState,
     onNavigateToInspector: () -> Unit,
+    onNavigateToPlans: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -148,8 +149,10 @@ fun StudioScreen(
     state.showProSheetFor?.let { featureTitle ->
         ProPreviewBottomSheet(
             featureTitle = featureTitle,
-            isBillingLive = state.isBillingLive,
-            onUnlockProPreview = { viewModel.onAction(StudioAction.UNLOCK_PRO) },
+            onViewPlans = {
+                viewModel.onAction(StudioAction.DISMISS_PRO_SHEET)
+                onNavigateToPlans()
+            },
             onDismiss = { viewModel.onAction(StudioAction.DISMISS_PRO_SHEET) },
         )
     }
@@ -360,6 +363,13 @@ private fun LoadedPhotoViewport(
             colorFilter = colorFilter,
             modifier = Modifier.fillMaxSize(),
         )
+        val resistorBandFracs =
+            listOf(0.41f, 0.46f, 0.51f, 0.58f).map { f ->
+                mapFitAxisToOverlay(f, fitBounds.left, fitBounds.width, containerSize.width)
+            }
+        val resistorSpanLeft = mapFitAxisToOverlay(0.33f, fitBounds.left, fitBounds.width, containerSize.width)
+        val resistorSpanRight = mapFitAxisToOverlay(0.67f, fitBounds.left, fitBounds.width, containerSize.width)
+        val resistorCenterY = mapFitAxisToOverlay(0.5f, fitBounds.top, fitBounds.height, containerSize.height)
         OpticalReticleOverlay(
             mode = state.reticleMode,
             aperture = state.aperture,
@@ -368,6 +378,10 @@ private fun LoadedPhotoViewport(
             tapNormX = overlayNormX,
             tapNormY = overlayNormY,
             resistorBands = state.resistorResult?.bands ?: emptyList(),
+            resistorSpanLeftNorm = resistorSpanLeft,
+            resistorSpanWidthNorm = (resistorSpanRight - resistorSpanLeft).coerceAtLeast(0.12f),
+            resistorCenterYNorm = resistorCenterY,
+            resistorBandFracs = resistorBandFracs,
         )
         FilledTonalButton(
             onClick = onClearPhoto,

@@ -110,14 +110,17 @@ object ExportStudioEngine {
         swatches: List<ExportSwatchItem>,
     ): String {
         val safeName = ExportFormatHelpers.sanitizeSlug(boardTitle.ifBlank { "chroma_palette" })
-        val safeTitleComment = boardTitle.replace("*/", "* /").replace("\n", " ").replace("\r", "")
+        val safeTitleComment = sanitizeComment(boardTitle)
+        val usedCss = mutableMapOf<String, Int>()
+        val usedCompose = mutableMapOf<String, Int>()
         return buildString {
             appendLine("/* ChromaTrue — CSS Custom Properties ($safeTitleComment) */")
             appendLine(":root {")
             swatches.forEachIndexed { index, item ->
-                val token = ExportFormatHelpers.sanitizeSlug(item.name).ifBlank { "swatch_${index + 1}" }
+                val baseSlug = ExportFormatHelpers.sanitizeSlug(item.name).ifBlank { "swatch_${index + 1}" }
+                val token = uniqueToken(baseSlug, usedCss, "_")
                 val safeHex = ExportFormatHelpers.normalizeHexColor(item.hex, item.argb)
-                val safeTag = item.ralCode.ifBlank { item.lightingTag }.replace("*/", "* /")
+                val safeTag = sanitizeComment(item.ralCode.ifBlank { item.lightingTag })
                 appendLine("  --$safeName-$token: $safeHex; /* $safeTag */")
             }
             appendLine("}")
@@ -126,13 +129,27 @@ object ExportStudioEngine {
             appendLine("import androidx.compose.ui.graphics.Color")
             appendLine()
             swatches.forEachIndexed { index, item ->
-                val pascal = ExportFormatHelpers.toPascalCase(item.name).ifBlank { "Swatch${index + 1}" }
+                val basePascal = ExportFormatHelpers.toPascalCase(item.name).ifBlank { "Swatch${index + 1}" }
+                val pascal = uniqueToken(basePascal, usedCompose, "_")
                 val safeHex = ExportFormatHelpers.normalizeHexColor(item.hex, item.argb)
                 val hexNoHash = safeHex.removePrefix("#")
-                val safeNote = "${item.name} (${item.ralCode})".replace("\n", " ").replace("\r", "")
+                val safeNote = sanitizeComment("${item.name} (${item.ralCode})")
                 appendLine("val $pascal = Color(0xFF$hexNoHash) // $safeNote")
             }
         }
+    }
+
+    private fun sanitizeComment(raw: String): String =
+        raw.replace("*/", "* /").replace("\r", " ").replace("\n", " ").trim()
+
+    private fun uniqueToken(
+        base: String,
+        seenCounts: MutableMap<String, Int>,
+        separator: String,
+    ): String {
+        val count = (seenCounts[base] ?: 0) + 1
+        seenCounts[base] = count
+        return if (count == 1) base else "$base$separator$count"
     }
 
     fun toAdobeAseBytes(swatches: List<ExportSwatchItem>): ByteArray {

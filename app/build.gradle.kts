@@ -17,7 +17,9 @@ val wantsPlayPlugins =
         requestedTasks.any {
             it.contains("Play", ignoreCase = true) ||
                 it.equals("check", ignoreCase = true) ||
-                it.endsWith(":check", ignoreCase = true)
+                it.endsWith(":check", ignoreCase = true) ||
+                it.equals("assemble", ignoreCase = true) ||
+                it.equals("lint", ignoreCase = true)
         }
 if (file("src/play/google-services.json").exists() && wantsPlayPlugins) {
     apply(plugin = "com.google.gms.google-services")
@@ -71,7 +73,7 @@ android {
             buildConfigField(
                 "String",
                 "FIREBASE_TENANT_ID",
-                "\"${project.findProperty("FIREBASE_TENANT_ID") ?: ""}\"",
+                "\"${project.findProperty("FIREBASE_TENANT_ID") ?: "chroma-true-2t4if"}\"",
             )
             buildConfigField(
                 "String",
@@ -207,15 +209,17 @@ dependencies {
     // Strict flavor isolation: FOSS uses Apache-2.0 LiteRT only (zero GMS/Firebase)
     "fossImplementation"(libs.litert)
 
-    // Play flavor ONLY: MediaPipe Vision + Credential Manager + Firebase Auth/Analytics/Crashlytics/Remote Config
+    // Play flavor ONLY: MediaPipe Vision + Credential Manager + Firebase Auth/Firestore/Analytics/Crashlytics/Remote Config
     "playImplementation"(libs.mediapipe.tasks.vision) {
         exclude(group = "com.google.android.datatransport")
+        exclude(group = "com.google.auto.value", module = "auto-value")
     }
     "playImplementation"(libs.androidx.credentials)
     "playImplementation"(libs.androidx.credentials.play.services.auth)
     "playImplementation"(libs.googleid)
     "playImplementation"(platform(libs.firebase.bom))
     "playImplementation"(libs.firebase.auth)
+    "playImplementation"(libs.firebase.firestore)
     "playImplementation"(libs.firebase.analytics)
     "playImplementation"(libs.firebase.crashlytics)
     "playImplementation"(libs.firebase.config)

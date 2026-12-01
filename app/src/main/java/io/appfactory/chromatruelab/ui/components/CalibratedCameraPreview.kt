@@ -53,8 +53,8 @@ private data class CameraSampleConfig(
     val reticleMode: ReticleMode,
     val normX: Float,
     val normY: Float,
-    val viewWidth: Int,
-    val viewHeight: Int,
+    val viewWidthState: AtomicInteger,
+    val viewHeightState: AtomicInteger,
     val isFrozen: Boolean,
     val onResult: (Int, List<Int>?) -> Unit,
 )
@@ -84,8 +84,8 @@ fun CalibratedCameraPreview(
             reticleMode = reticleMode,
             normX = tapNormX,
             normY = tapNormY,
-            viewWidth = viewWidthState.get(),
-            viewHeight = viewHeightState.get(),
+            viewWidthState = viewWidthState,
+            viewHeightState = viewHeightState,
             isFrozen = isFrozen,
             onResult = onSampleLiveArgb,
         ),
@@ -233,10 +233,12 @@ private fun analyzeYuvFrame(
     val uBytes = ByteArray(planes[1].buffer.remaining()).also { planes[1].buffer.get(it) }
     val vBytes = ByteArray(planes[2].buffer.remaining()).also { planes[2].buffer.get(it) }
 
+    val liveViewW = config.viewWidthState.get()
+    val liveViewH = config.viewHeightState.get()
     val (cropX, cropY) =
         CameraPixelMath.compensateFillCenterCrop(
             normPoint = config.normX to config.normY,
-            viewSize = config.viewWidth to config.viewHeight,
+            viewSize = liveViewW to liveViewH,
             imageSize = image.width to image.height,
             rotationDegrees = image.imageInfo.rotationDegrees,
         )
@@ -272,6 +274,8 @@ private fun analyzeYuvFrame(
                 uvRowStride = planes[1].rowStride,
                 uvPixelStride = planes[1].pixelStride,
                 rotationDegrees = image.imageInfo.rotationDegrees,
+                viewWidth = liveViewW,
+                viewHeight = liveViewH,
             )
         } else {
             null

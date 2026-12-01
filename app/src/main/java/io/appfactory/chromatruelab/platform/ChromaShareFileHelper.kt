@@ -20,6 +20,25 @@ object ChromaShareFileHelper {
     private const val MAX_DECODE_DIM = 1024
     private const val MAX_IMPORT_BYTES = 5 * 1024 * 1024
 
+    fun resolveSafeExportFile(
+        context: Context,
+        fileName: String,
+    ): File {
+        val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+        val cleaned = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val safeName =
+            if (cleaned.isBlank() || cleaned == "." || cleaned == ".." || cleaned.startsWith(".")) {
+                "chromatruelab_export.dat"
+            } else {
+                cleaned
+            }
+        val target = File(exportDir, safeName)
+        require(target.canonicalPath.startsWith(exportDir.canonicalPath + File.separator)) {
+            "Resolved export path escapes exports directory"
+        }
+        return target
+    }
+
     fun shareBytesExport(
         context: Context,
         fileName: String,
@@ -27,9 +46,7 @@ object ChromaShareFileHelper {
         bytes: ByteArray,
         chooserTitle: String,
     ): Boolean = runCatching {
-        val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
-        val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val file = File(exportDir, safeName)
+        val file = resolveSafeExportFile(context, fileName)
         file.writeBytes(bytes)
         shareExistingFile(context, file, mimeType, chooserTitle)
     }.getOrDefault(false)

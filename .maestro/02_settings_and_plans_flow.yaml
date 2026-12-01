@@ -1,0 +1,56 @@
+appId: io.appfactory.chromatruelab
+---
+# Stage 2 E2E Settings, FOSS Plans, Legal Sheet & Pro Preview Flow
+- launchApp:
+    clearState: true
+
+- tapOn: "Settings"
+- assertVisible: "100% Offline & Air-Gapped"
+
+# Open Plans comparison screen and verify FOSS note
+- scrollUntilVisible:
+    element: "Compare Free vs. Pro Studio"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Compare Free vs. Pro Studio"
+
+- assertVisible: "ChromaTrue Plans"
+- assertVisible: "Free vs. Pro Studio"
+- scrollUntilVisible:
+    element: "100% Open Source & Air-Gapped"
+    direction: DOWN
+    centerElement: true
+- assertVisible: "100% Open Source & Air-Gapped"
+- back
+
+# Open Privacy Policy bottom sheet and close it
+- scrollUntilVisible:
+    element: "Privacy Policy"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Privacy Policy"
+- scrollUntilVisible:
+    element: "Close"
+    direction: DOWN
+    centerElement: true
+- assertVisible: "Close"
+- tapOn: "Close"
+
+# Expand Developer Preview and enable Pro Studio Preview
+- scrollUntilVisible:
+    element: "Developer Preview"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Developer Preview"
+- scrollUntilVisible:
+    element: "Enable Pro Studio Preview"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Enable Pro Studio Preview"
+
+# Scroll back up and verify Plan summary reflects active Pro Preview
+- scrollUntilVisible:
+    element: "Manage Plan & Features"
+    direction: UP
+    centerElement: true
+- assertVisible: "Manage Plan & Features"

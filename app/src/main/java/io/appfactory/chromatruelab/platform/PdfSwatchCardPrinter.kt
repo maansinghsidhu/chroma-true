@@ -25,8 +25,7 @@ object PdfSwatchCardPrinter {
         swatches: List<ExportSwatchItem>,
         fileName: String,
     ): File {
-        val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
-        val outFile = File(exportDir, fileName)
+        val outFile = ChromaShareFileHelper.resolveSafeExportFile(context, fileName)
         val document = PdfDocument()
         try {
             val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create()
@@ -118,7 +117,7 @@ object PdfSwatchCardPrinter {
                 } else {
                     item.lightingTag
                 }
-            canvas.drawText(matchInfo, x + 10f, y + 139f, subtitlePaint)
+            canvas.drawText(matchInfo.take(22), x + 10f, y + 139f, subtitlePaint)
         }
     }
 }

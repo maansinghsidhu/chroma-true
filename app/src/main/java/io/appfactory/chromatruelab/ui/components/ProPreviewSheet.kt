@@ -27,14 +27,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProPreviewBottomSheet(
     featureTitle: String,
-    isBillingLive: Boolean,
-    onUnlockProPreview: () -> Unit,
+    onViewPlans: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -66,33 +66,23 @@ fun ProPreviewBottomSheet(
                 )
             }
             Text(
-                text = "Unlock $featureTitle and all on-device AI/Vision tools with zero ads or subscriptions.",
+                text = "Unlock $featureTitle and all on-device AI & studio export tools with zero ads.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             ProFeatureListCard()
             Spacer(modifier = Modifier.height(4.dp))
             Button(
-                onClick = {
-                    onUnlockProPreview()
-                    onDismiss()
-                },
+                onClick = onViewPlans,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             ) {
-                Text(
-                    text =
-                    if (isBillingLive) {
-                        "Unlock Pro (One-Time)"
-                    } else {
-                        "Preview Pro (Free Until Play Launch)"
-                    },
-                )
+                Text("View Pro Plans", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
-                Text("Continue with Free Tier")
+                Text("Continue with Free Tier", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(modifier = Modifier.height(8.dp))
         }

@@ -12,6 +12,7 @@ import io.appfactory.chromatruelab.domain.vision.SurfacePaletteEngine
 import io.appfactory.chromatruelab.ui.screens.studio.computeFitImageBounds
 import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
@@ -96,6 +97,49 @@ class VisionAndExportUnitTest {
             )
         assertEquals(0.125f, cropX, 0.01f)
         assertEquals(0.5f, cropY, 0.01f)
+
+        val imgW = 640
+        val imgH = 480
+        val cropYPlane = ByteArray(imgW * imgH) { 30.toByte() }
+        val cropUPlane = ByteArray((imgW / 2) * (imgH / 2)) { 128.toByte() }
+        val cropVPlane = ByteArray((imgW / 2) * (imgH / 2)) { 128.toByte() }
+        for (py in 270..274) {
+            for (px in 0 until imgW) cropYPlane[py * imgW + px] = 220.toByte()
+        }
+        for (py in 209..213) {
+            for (px in 0 until imgW) cropYPlane[py * imgW + px] = 160.toByte()
+        }
+        val stripWithCrop =
+            CameraPixelMath.sampleResistorStripYuv(
+                yBytes = cropYPlane,
+                uBytes = cropUPlane,
+                vBytes = cropVPlane,
+                width = imgW,
+                height = imgH,
+                yRowStride = imgW,
+                uvRowStride = imgW / 2,
+                uvPixelStride = 1,
+                rotationDegrees = 90,
+                viewWidth = 1080,
+                viewHeight = 1920,
+            )
+        val stripWithoutCrop =
+            CameraPixelMath.sampleResistorStripYuv(
+                yBytes = cropYPlane,
+                uBytes = cropUPlane,
+                vBytes = cropVPlane,
+                width = imgW,
+                height = imgH,
+                yRowStride = imgW,
+                uvRowStride = imgW / 2,
+                uvPixelStride = 1,
+                rotationDegrees = 90,
+            )
+        assertEquals(4, stripWithCrop.size)
+        assertTrue(ColorScience.red(stripWithCrop[0]) >= 210)
+        assertTrue(ColorScience.red(stripWithCrop[3]) in 150..170)
+        assertTrue(ColorScience.red(stripWithoutCrop[0]) <= 40)
+        assertTrue(ColorScience.red(stripWithoutCrop[3]) <= 40)
     }
 
     private fun sampleStripForRotation(
@@ -167,6 +211,34 @@ class VisionAndExportUnitTest {
         val tokens = ExportStudioEngine.toCssAndComposeTokens("Kitchen Trim", items)
         assertTrue(tokens.contains(":root"))
         assertTrue(tokens.contains("Color(0xFF4B573E)"))
+
+        val duplicateAndUnsafeItems =
+            listOf(
+                ExportSwatchItem(
+                    name = "Olive Green",
+                    hex = oliveHex,
+                    argb = 0xFF4B573E.toInt(),
+                    ralCode = "RAL 6003\n*/ evil",
+                    lab = LabColor(35.0, -7.0, 11.0),
+                    lightingTag = "D65\n// injected",
+                ),
+                ExportSwatchItem(
+                    name = "Olive Green",
+                    hex = "#6E8A72",
+                    argb = 0xFF6E8A72.toInt(),
+                    ralCode = "",
+                    lab = LabColor(54.0, -10.0, 9.0),
+                    lightingTag = "D65\r\n*/ break-comment",
+                ),
+            )
+        val dedupedTokens = ExportStudioEngine.toCssAndComposeTokens("Trim\n*/ evil", duplicateAndUnsafeItems)
+        assertTrue(dedupedTokens.contains("--trim-evil-olive-green: #4B573E; /* RAL 6003 * / evil */"))
+        assertTrue(dedupedTokens.contains("--trim-evil-olive-green_2: #6E8A72; /* D65  * / break-comment */"))
+        assertTrue(dedupedTokens.contains("val OliveGreen = Color(0xFF4B573E) // Olive Green (RAL 6003 * / evil)"))
+        assertTrue(dedupedTokens.contains("val OliveGreen_2 = Color(0xFF6E8A72) // Olive Green ()"))
+        assertFalse(dedupedTokens.contains("\n*/ evil"))
+        assertFalse(dedupedTokens.contains("\n// injected"))
+        assertFalse(dedupedTokens.contains("\r"))
 
         val aseBytes = ExportStudioEngine.toAdobeAseBytes(items)
         assertEquals("ASEF", String(aseBytes.copyOfRange(0, 4), Charsets.US_ASCII))

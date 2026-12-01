@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.appfactory.chromatruelab.domain.model.ApertureSize
+import io.appfactory.chromatruelab.domain.model.AppThemeMode
 import io.appfactory.chromatruelab.domain.model.DaltonizationMode
 import io.appfactory.chromatruelab.domain.model.VisionFilterIntent
 import io.appfactory.chromatruelab.domain.model.WhiteBalanceCalibration
@@ -29,12 +30,14 @@ private val Context.chromaPreferencesDataStore: DataStore<Preferences> by prefer
 )
 
 data class ChromaUserSettings(
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val aperture: ApertureSize = ApertureSize.PX_25,
     val daltonizationMode: DaltonizationMode = DaltonizationMode.NONE,
     val visionFilterIntent: VisionFilterIntent = VisionFilterIntent.ASSIST,
     val ttsAutoSpeak: Boolean = false,
     val ttsSpeechRate: Float = 1.0f,
     val dynamicColorEnabled: Boolean = false,
+    val hapticsEnabled: Boolean = true,
     val deltaEAlertThreshold: Double = 3.5,
     val calibration: WhiteBalanceCalibration = WhiteBalanceCalibration(),
 )
@@ -63,12 +66,14 @@ class ChromaPreferencesRepository(
             val safeRate = if (next.ttsSpeechRate.isFinite()) next.ttsSpeechRate.coerceIn(0.5f, 2.0f) else 1.0f
             val safeThreshold =
                 if (next.deltaEAlertThreshold.isFinite()) next.deltaEAlertThreshold.coerceIn(0.5, 25.0) else 3.5
+            prefs[Keys.THEME_MODE] = next.themeMode.name
             prefs[Keys.APERTURE] = next.aperture.name
             prefs[Keys.DALTONIZATION_MODE] = next.daltonizationMode.name
             prefs[Keys.VISION_FILTER_INTENT] = next.visionFilterIntent.name
             prefs[Keys.TTS_AUTO_SPEAK] = next.ttsAutoSpeak
             prefs[Keys.TTS_SPEECH_RATE] = safeRate
             prefs[Keys.DYNAMIC_COLOR_ENABLED] = next.dynamicColorEnabled
+            prefs[Keys.HAPTICS_ENABLED] = next.hapticsEnabled
             prefs[Keys.DELTA_E_ALERT_THRESHOLD] = safeThreshold
         }
     }
@@ -107,12 +112,14 @@ class ChromaPreferencesRepository(
     }
 
     private fun mapPreferences(prefs: Preferences): ChromaUserSettings = ChromaUserSettings(
+        themeMode = parseEnum(prefs[Keys.THEME_MODE], AppThemeMode.SYSTEM),
         aperture = parseEnum(prefs[Keys.APERTURE], ApertureSize.PX_25),
         daltonizationMode = parseEnum(prefs[Keys.DALTONIZATION_MODE], DaltonizationMode.NONE),
         visionFilterIntent = parseEnum(prefs[Keys.VISION_FILTER_INTENT], VisionFilterIntent.ASSIST),
         ttsAutoSpeak = prefs[Keys.TTS_AUTO_SPEAK] ?: false,
         ttsSpeechRate = finiteInRange(prefs[Keys.TTS_SPEECH_RATE], 1.0f, 0.5f, 2.0f),
         dynamicColorEnabled = prefs[Keys.DYNAMIC_COLOR_ENABLED] ?: false,
+        hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
         deltaEAlertThreshold = finiteDoubleInRange(prefs[Keys.DELTA_E_ALERT_THRESHOLD], 3.5, 0.5, 25.0),
         calibration = mapCalibration(prefs),
     )
@@ -137,12 +144,14 @@ class ChromaPreferencesRepository(
     }
 
     private object Keys {
+        val THEME_MODE = stringPreferencesKey("theme_mode")
         val APERTURE = stringPreferencesKey("aperture")
         val DALTONIZATION_MODE = stringPreferencesKey("daltonization_mode")
         val VISION_FILTER_INTENT = stringPreferencesKey("vision_filter_intent")
         val TTS_AUTO_SPEAK = booleanPreferencesKey("tts_auto_speak")
         val TTS_SPEECH_RATE = floatPreferencesKey("tts_speech_rate")
         val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
+        val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val DELTA_E_ALERT_THRESHOLD = doublePreferencesKey("delta_e_alert_threshold")
         val CAL_IS_CALIBRATED = booleanPreferencesKey("cal_is_calibrated")
         val CAL_GAIN_R = doublePreferencesKey("cal_gain_r")

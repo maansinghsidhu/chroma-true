@@ -33,7 +33,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Fast-fail static analysis, compile & unit tests
-        run: ./gradlew spotlessCheck detekt compileFossDebugKotlin testFossDebugUnitTest --no-daemon
+        run: ./gradlew spotlessCheck detekt lintFossDebug testFossDebugUnitTest testPlayDebugUnitTest --no-daemon
 
   release-and-maestro:
     name: Stage 2 - Dual-Flavor R8 Release & KVM Maestro E2E
@@ -108,7 +108,7 @@ jobs:
                 --debug-output maestro-artifacts/debug || MAESTRO_EXIT=$?
             else
               echo "No .maestro/*.yaml flows found; capturing launch screenshot only."
-              adb shell monkey -p __PACKAGE_ID__ -c android.intent.category.LAUNCHER 1
+              adb shell monkey -p io.appfactory.chromatruelab -c android.intent.category.LAUNCHER 1
               sleep 4
             fi
 

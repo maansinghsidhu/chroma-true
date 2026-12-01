@@ -4,9 +4,10 @@ import android.content.Context
 import kotlinx.coroutines.flow.StateFlow
 
 enum class AuthProvider(val label: String) {
-    NONE("Signed Out"),
-    LOCAL_GOOGLE_PREVIEW("Local OAuth Preview"),
-    GOOGLE_FIREBASE("Google Firebase Auth"),
+    NONE("Offline"),
+    LOCAL_PREVIEW("Offline Preview"),
+    GOOGLE_FIREBASE("Google"),
+    EMAIL_FIREBASE("Email"),
 }
 
 sealed interface AccountState {
@@ -22,9 +23,23 @@ sealed interface AccountState {
 
 data class AuthCapabilities(
     val isSignInSupported: Boolean,
-    val isLiveFirebaseConfigured: Boolean,
-    val providerLabel: String,
+    val isEmailAuthSupported: Boolean = false,
+    val isCloudSyncSupported: Boolean = false,
+    val isLiveFirebaseConfigured: Boolean = false,
+    val providerLabel: String = "On-Device Storage",
 )
+
+sealed interface DeleteAccountResult {
+    data object Success : DeleteAccountResult
+
+    data class RequiresRecentLogin(
+        val provider: AuthProvider,
+        val email: String,
+        val message: String,
+    ) : DeleteAccountResult
+
+    data class Failure(val message: String) : DeleteAccountResult
+}
 
 /**
  * Optional account authentication contract.
@@ -36,5 +51,31 @@ interface AccountAuthRepository {
 
     suspend fun signInWithGoogle(activityContext: Context): Result<AccountState.SignedIn>
 
+    suspend fun signInWithEmail(
+        email: String,
+        password: String,
+    ): Result<AccountState.SignedIn>
+
+    suspend fun createAccountWithEmail(
+        displayName: String,
+        email: String,
+        password: String,
+    ): Result<AccountState.SignedIn>
+
+    suspend fun sendPasswordReset(email: String): Result<Unit>
+
+    suspend fun reauthenticateWithGoogle(activityContext: Context): Result<Unit>
+
+    suspend fun reauthenticateWithEmail(password: String): Result<Unit>
+
     suspend fun signOut()
+
+    /**
+     * Safely deletes the user account:
+     * 1. Verifies recent authentication (returning [DeleteAccountResult.RequiresRecentLogin] BEFORE
+     *    modifying cloud data if re-authentication is needed).
+     * 2. Executes [beforeAuthDelete] to delete isolated cloud documents for `uid`.
+     * 3. Deletes the remote auth account and clears local session state.
+     */
+    suspend fun deleteAccount(beforeAuthDelete: suspend (uid: String) -> Result<Unit>): DeleteAccountResult
 }

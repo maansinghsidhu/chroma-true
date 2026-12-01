@@ -1,89 +1,87 @@
 package io.appfactory.chromatruelab.platform
 
 import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.MutablePreferences
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import io.appfactory.chromatruelab.data.local.SwatchDao
+import io.appfactory.chromatruelab.data.preferences.ChromaPreferencesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import java.io.IOException
-
-private val Context.fossAccountDataStore: DataStore<Preferences> by preferencesDataStore(name = "foss_account")
 
 /**
- * Zero-GMS local account repository for the FOSS / F-Droid flavor.
+ * Zero-GMS offline account repository for the FOSS / F-Droid flavor.
  * Never imports Play Services or Firebase and makes zero network requests.
  */
-class FossLocalAccountRepository(
-    context: Context,
-    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-) : AccountAuthRepository {
-    private val appContext = context.applicationContext
-    private val signedInKey = booleanPreferencesKey("local_profile_active")
+class FossLocalAccountRepository : AccountAuthRepository {
     private val _accountState = MutableStateFlow<AccountState>(AccountState.SignedOut)
 
     override val accountState: StateFlow<AccountState> = _accountState.asStateFlow()
     override val capabilities: AuthCapabilities =
         AuthCapabilities(
-            isSignInSupported = true,
+            isSignInSupported = false,
+            isEmailAuthSupported = false,
+            isCloudSyncSupported = false,
             isLiveFirebaseConfigured = false,
-            providerLabel = "FOSS Local Profile (No Google Services)",
+            providerLabel = "On-Device Storage Only",
         )
 
-    init {
-        scope.launch {
-            val prefs =
-                appContext.fossAccountDataStore.data
-                    .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
-                    .first()
-            if (prefs[signedInKey] == true) {
-                _accountState.value = buildLocalProfile()
-            }
-        }
-    }
+    override suspend fun signInWithGoogle(activityContext: Context): Result<AccountState.SignedIn> =
+        Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
 
-    override suspend fun signInWithGoogle(activityContext: Context): Result<AccountState.SignedIn> {
-        safeAccountEdit { it[signedInKey] = true }
-        val signedIn = buildLocalProfile()
-        _accountState.value = signedIn
-        return Result.success(signedIn)
-    }
+    override suspend fun signInWithEmail(
+        email: String,
+        password: String,
+    ): Result<AccountState.SignedIn> = Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
+
+    override suspend fun createAccountWithEmail(
+        displayName: String,
+        email: String,
+        password: String,
+    ): Result<AccountState.SignedIn> = Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
+
+    override suspend fun sendPasswordReset(email: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
+
+    override suspend fun reauthenticateWithGoogle(activityContext: Context): Result<Unit> =
+        Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
+
+    override suspend fun reauthenticateWithEmail(password: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
 
     override suspend fun signOut() {
-        safeAccountEdit { it[signedInKey] = false }
         _accountState.value = AccountState.SignedOut
     }
 
-    private suspend fun safeAccountEdit(block: (MutablePreferences) -> Unit) {
-        try {
-            appContext.fossAccountDataStore.edit(block)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: IOException) {
-            // Non-fatal local account DataStore error guard
-        } catch (_: IllegalStateException) {
-            // Non-fatal closed DataStore error guard
-        }
+    override suspend fun deleteAccount(
+        beforeAuthDelete: suspend (uid: String) -> Result<Unit>,
+    ): DeleteAccountResult {
+        _accountState.value = AccountState.SignedOut
+        return DeleteAccountResult.Success
     }
 
-    private fun buildLocalProfile(): AccountState.SignedIn = AccountState.SignedIn(
-        uid = "foss-local-profile",
-        displayName = "FOSS Offline Profile",
-        email = "local@chromatruelab.foss",
-        provider = AuthProvider.LOCAL_GOOGLE_PREVIEW,
-    )
+    private companion object {
+        const val FOSS_DISABLED_MSG = "Cloud accounts are unavailable in the offline FOSS edition."
+    }
+}
+
+/**
+ * Strictly offline-only cloud sync implementation for the FOSS / F-Droid flavor.
+ */
+class FossNoOpCloudSyncRepository : CloudSyncRepository {
+    private val _syncState =
+        MutableStateFlow(
+            CloudSyncState(
+                status = CloudSyncStatus.OFFLINE_ONLY,
+                message = "Offline local vault only",
+            ),
+        )
+    override val syncState: StateFlow<CloudSyncState> = _syncState.asStateFlow()
+
+    override suspend fun syncNow(uid: String): Result<CloudSyncState> =
+        Result.failure(UnsupportedOperationException("Cloud sync is unavailable in the offline FOSS edition."))
+
+    override suspend fun deleteUserCloudData(uid: String): Result<Unit> = Result.success(Unit)
+
+    override suspend fun resetLocalSyncMetadata() = Unit
 }
 
 /**
@@ -108,9 +106,17 @@ class FossNoOpTelemetryHook : AppTelemetryHook {
 
 object FlavorPlatformFactory {
     fun createAuthRepository(
-        context: Context,
+        @Suppress("UNUSED_PARAMETER") context: Context,
         @Suppress("UNUSED_PARAMETER") telemetryHook: AppTelemetryHook,
-    ): AccountAuthRepository = FossLocalAccountRepository(context.applicationContext)
+    ): AccountAuthRepository = FossLocalAccountRepository()
 
-    fun createTelemetryHook(context: Context): AppTelemetryHook = FossNoOpTelemetryHook()
+    fun createCloudSyncRepository(
+        @Suppress("UNUSED_PARAMETER") context: Context,
+        @Suppress("UNUSED_PARAMETER") swatchDao: SwatchDao,
+        @Suppress("UNUSED_PARAMETER") preferencesRepository: ChromaPreferencesRepository,
+        @Suppress("UNUSED_PARAMETER") telemetryHook: AppTelemetryHook,
+    ): CloudSyncRepository = FossNoOpCloudSyncRepository()
+
+    fun createTelemetryHook(@Suppress("UNUSED_PARAMETER") context: Context): AppTelemetryHook =
+        FossNoOpTelemetryHook()
 }

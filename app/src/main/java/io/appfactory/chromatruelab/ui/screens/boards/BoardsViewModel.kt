@@ -21,6 +21,7 @@ import io.appfactory.chromatruelab.platform.AppTier
 import io.appfactory.chromatruelab.platform.AuthCapabilities
 import io.appfactory.chromatruelab.platform.ChromaShareFileHelper
 import io.appfactory.chromatruelab.platform.ChromaWidgetUpdater
+import io.appfactory.chromatruelab.platform.CloudSyncState
 import io.appfactory.chromatruelab.platform.PdfSwatchCardPrinter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -52,11 +53,11 @@ data class BoardsUiState(
     val tier: AppTier = AppTier.FREE,
     val isBillingLive: Boolean = false,
     val accountState: AccountState = AccountState.SignedOut,
+    val syncState: CloudSyncState = CloudSyncState(),
     val authCapabilities: AuthCapabilities =
         AuthCapabilities(
-            isSignInSupported = true,
-            isLiveFirebaseConfigured = false,
-            providerLabel = "Local Profile",
+            isSignInSupported = false,
+            providerLabel = "On-Device Storage",
         ),
     val showProSheetFor: String? = null,
     val statusMessage: String? = null,
@@ -106,6 +107,11 @@ class BoardsViewModel(
         viewModelScope.launch {
             container.accountAuthRepository.accountState.collect { account ->
                 _uiState.update { it.copy(accountState = account) }
+            }
+        }
+        viewModelScope.launch {
+            container.cloudSyncRepository.syncState.collect { sync ->
+                _uiState.update { it.copy(syncState = sync) }
             }
         }
     }
@@ -235,20 +241,16 @@ class BoardsViewModel(
         }
     }
 
-    fun toggleAccountSignIn(activityContext: Context) {
+    fun syncCloudNow() {
+        val account = _uiState.value.accountState as? AccountState.SignedIn ?: return
         viewModelScope.launch {
-            if (_uiState.value.accountState is AccountState.SignedIn) {
-                container.accountAuthRepository.signOut()
-                _uiState.update { it.copy(statusMessage = "Signed out from backup account") }
-            } else {
-                val res = container.accountAuthRepository.signInWithGoogle(activityContext)
-                val msg =
-                    res.fold(
-                        onSuccess = { "Backup account connected: ${it.displayName}" },
-                        onFailure = { it.message ?: "Sign-In canceled or unavailable" },
-                    )
-                _uiState.update { it.copy(statusMessage = msg) }
-            }
+            val result = container.cloudSyncRepository.syncNow(account.uid)
+            val msg =
+                result.fold(
+                    onSuccess = { sync -> sync.message ?: "Cloud backup synced" },
+                    onFailure = { err -> err.message ?: "Unable to sync right now" },
+                )
+            _uiState.update { it.copy(statusMessage = msg) }
         }
     }
 

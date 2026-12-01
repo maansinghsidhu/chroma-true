@@ -1,0 +1,54 @@
+appId: io.appfactory.chromatruelab
+---
+# Stage 2 E2E Core Studio -> Inspector -> Boards Flow (FOSS Debug Build)
+- launchApp:
+    clearState: true
+
+# App launches directly into Studio with no forced login or blocking paywall
+- assertVisible: "Studio"
+- assertVisible: "Optical Reference & Photo Bench"
+
+# Select reference swatch and verify sampled HEX readout
+- scrollUntilVisible:
+    element: "RAL 6003 Olive"
+    direction: DOWN
+    centerElement: true
+- tapOn: "RAL 6003 Olive"
+
+- scrollUntilVisible:
+    element: ".*#424632.*"
+    direction: DOWN
+    centerElement: true
+- assertVisible: ".*#424632.*"
+
+# Open Inspector and verify CIELAB matches
+- scrollUntilVisible:
+    element: "Inspect"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Inspect"
+- scrollUntilVisible:
+    element: "Perceptual CIELAB ΔE2000 Matches"
+    direction: DOWN
+    centerElement: true
+- assertVisible: "Perceptual CIELAB ΔE2000 Matches"
+
+# Return to Studio, calibrate white paper, save swatch, and verify in Boards
+- tapOn: "Studio"
+- scrollUntilVisible:
+    element: "White Cal"
+    direction: DOWN
+    centerElement: true
+- tapOn: "White Cal"
+- scrollUntilVisible:
+    element: "Save"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Save"
+
+- tapOn: "Boards"
+- scrollUntilVisible:
+    element: "Saved Swatches \\(1\\)"
+    direction: DOWN
+    centerElement: true
+- assertVisible: "Saved Swatches \\(1\\)"

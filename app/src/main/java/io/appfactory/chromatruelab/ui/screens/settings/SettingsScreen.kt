@@ -1,10 +1,16 @@
 package io.appfactory.chromatruelab.ui.screens.settings
 
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,22 +20,37 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Policy
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -38,38 +59,56 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.appfactory.chromatruelab.BuildConfig
 import io.appfactory.chromatruelab.domain.model.ApertureSize
+import io.appfactory.chromatruelab.domain.model.AppThemeMode
 import io.appfactory.chromatruelab.platform.AccountState
 import io.appfactory.chromatruelab.platform.AppTier
-import io.appfactory.chromatruelab.platform.AuthCapabilities
-import io.appfactory.chromatruelab.platform.DistributionInfo
-import io.appfactory.chromatruelab.ui.components.ProFeatureListCard
+import io.appfactory.chromatruelab.platform.AuthProvider
+import io.appfactory.chromatruelab.platform.CloudSyncStatus
 import io.appfactory.chromatruelab.ui.components.ProInstrumentBadge
 import io.appfactory.chromatruelab.ui.theme.ChromaTabularMetricStyle
 import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     snackbarHostState: SnackbarHostState,
+    onNavigateToAuth: () -> Unit = {},
+    onNavigateToReauth: (AuthProvider, String) -> Unit = { _, _ -> },
+    onNavigateToPlans: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
+    var showDeleteStep1 by rememberSaveable { mutableStateOf(false) }
+    var showDeleteStep2 by rememberSaveable { mutableStateOf(false) }
+    var showClearCacheDialog by rememberSaveable { mutableStateOf(false) }
+    var activeLegalDoc by rememberSaveable { mutableStateOf<LegalDocType?>(null) }
+
     val importLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) viewModel.importJsonBackup(uri)
@@ -83,108 +122,212 @@ fun SettingsScreen(
         }
     }
 
+    SettingsContentList(
+        state = state,
+        viewModel = viewModel,
+        onNavigateToAuth = onNavigateToAuth,
+        onNavigateToPlans = onNavigateToPlans,
+        onRequestLogout = { showLogoutDialog = true },
+        onRequestDeleteAccount = { showDeleteStep1 = true },
+        onRequestClearCache = { showClearCacheDialog = true },
+        onImportJson = {
+            try {
+                importLauncher.launch(arrayOf("application/json", "text/*"))
+            } catch (_: ActivityNotFoundException) {
+                coroutineScope.launch { snackbarHostState.showSnackbar("No document picker available on this device") }
+            }
+        },
+        onShowLegal = { doc -> activeLegalDoc = doc },
+        onShowSnackbar = { msg -> coroutineScope.launch { snackbarHostState.showSnackbar(msg) } },
+        modifier = modifier,
+    )
+
+    SettingsDialogsHost(
+        isFoss = state.isFoss,
+        showLogoutDialog = showLogoutDialog,
+        showDeleteStep1 = showDeleteStep1,
+        showDeleteStep2 = showDeleteStep2,
+        showClearCacheDialog = showClearCacheDialog,
+        activeLegalDoc = activeLegalDoc,
+        onDismissLogout = { showLogoutDialog = false },
+        onConfirmLogout = {
+            showLogoutDialog = false
+            viewModel.signOut()
+        },
+        onDismissDelete1 = { showDeleteStep1 = false },
+        onContinueDelete1 = {
+            showDeleteStep1 = false
+            showDeleteStep2 = true
+        },
+        onDismissDelete2 = { showDeleteStep2 = false },
+        onConfirmDelete2 = {
+            showDeleteStep2 = false
+            viewModel.deleteAccount(onNavigateToReauth)
+        },
+        onDismissClearCache = { showClearCacheDialog = false },
+        onConfirmClearCache = {
+            showClearCacheDialog = false
+            viewModel.clearTemporaryCache()
+        },
+        onDismissLegal = { activeLegalDoc = null },
+    )
+}
+
+@Composable
+private fun SettingsContentList(
+    state: SettingsUiState,
+    viewModel: SettingsViewModel,
+    onNavigateToAuth: () -> Unit,
+    onNavigateToPlans: () -> Unit,
+    onRequestLogout: () -> Unit,
+    onRequestDeleteAccount: () -> Unit,
+    onRequestClearCache: () -> Unit,
+    onImportJson: () -> Unit,
+    onShowLegal: (LegalDocType) -> Unit,
+    onShowSnackbar: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TierPreviewCard(state = state, onSwitchTier = viewModel::setPreviewTier)
-        OptionalAccountSyncCard(
-            accountState = state.accountState,
-            capabilities = state.authCapabilities,
-            onSignIn = { viewModel.signInWithGoogle(context) },
-            onSignOut = viewModel::signOut,
-        )
-        OpticalControlsCard(
+        AccountAndCloudSection(
             state = state,
-            onSelectAperture = { ap -> viewModel.updateSettings { it.copy(aperture = ap) } },
-            onToggleTts = { enabled -> viewModel.updateSettings { it.copy(ttsAutoSpeak = enabled) } },
-            onSpeechRateChange = { rate -> viewModel.updateSettings { it.copy(ttsSpeechRate = rate) } },
-            onDynamicColorChange = { enabled -> viewModel.updateSettings { it.copy(dynamicColorEnabled = enabled) } },
-            onClearCalibration = viewModel::clearCalibration,
+            onSignInClick = onNavigateToAuth,
+            onSyncNow = viewModel::syncCloudNow,
+            onRequestLogout = onRequestLogout,
+            onRequestDeleteAccount = onRequestDeleteAccount,
         )
-        BackupAndPrivacyCard(
+        PlanSummarySection(tier = state.tier, onOpenPlans = onNavigateToPlans)
+        OpticalAndThemeSection(state = state, viewModel = viewModel)
+        DataAndPrivacySection(
             savedCount = state.savedSwatchCount,
+            isFoss = state.isFoss,
             onExportJson = viewModel::exportJsonBackup,
-            onImportJson = {
-                try {
-                    importLauncher.launch(arrayOf("application/json", "text/*"))
-                } catch (_: ActivityNotFoundException) {
-                    coroutineScope.launch {
-                        snackbarHostState.showSnackbar("No document picker app available on this device")
-                    }
-                }
+            onImportJson = onImportJson,
+            onRequestClearCache = onRequestClearCache,
+            onOpenPrivacy = { onShowLegal(LegalDocType.PRIVACY_POLICY) },
+            onOpenTerms = { onShowLegal(LegalDocType.TERMS_OF_SERVICE) },
+        )
+        AboutAndGrowthSection(
+            isFoss = state.isFoss,
+            onRateApp = { openRateApp(context, state.isFoss, onShowSnackbar) },
+            onShareApp = { shareChromaTrueApp(context, onShowSnackbar) },
+            onSendFeedback = { sendFeedbackEmail(context, onShowSnackbar) },
+            onOpenLicenses = { onShowLegal(LegalDocType.OPEN_SOURCE_LICENSES) },
+        )
+        DeveloperPreviewAccordion(
+            tier = state.tier,
+            onTogglePreview = { enablePro ->
+                viewModel.setPreviewTier(if (enablePro) AppTier.PRO else AppTier.FREE)
             },
         )
     }
 }
 
 @Composable
-fun OptionalAccountSyncCard(
-    accountState: AccountState,
-    capabilities: AuthCapabilities,
-    onSignIn: () -> Unit,
-    onSignOut: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun SettingsDialogsHost(
+    isFoss: Boolean,
+    showLogoutDialog: Boolean,
+    showDeleteStep1: Boolean,
+    showDeleteStep2: Boolean,
+    showClearCacheDialog: Boolean,
+    activeLegalDoc: LegalDocType?,
+    onDismissLogout: () -> Unit,
+    onConfirmLogout: () -> Unit,
+    onDismissDelete1: () -> Unit,
+    onContinueDelete1: () -> Unit,
+    onDismissDelete2: () -> Unit,
+    onConfirmDelete2: () -> Unit,
+    onDismissClearCache: () -> Unit,
+    onConfirmClearCache: () -> Unit,
+    onDismissLegal: () -> Unit,
+) {
+    if (showLogoutDialog) {
+        LogoutConfirmationDialog(onConfirm = onConfirmLogout, onDismiss = onDismissLogout)
+    }
+    if (showDeleteStep1) {
+        DeleteAccountStep1Dialog(onContinue = onContinueDelete1, onDismiss = onDismissDelete1)
+    }
+    if (showDeleteStep2) {
+        DeleteAccountStep2Dialog(onConfirmPermanentDelete = onConfirmDelete2, onDismiss = onDismissDelete2)
+    }
+    if (showClearCacheDialog) {
+        ClearCacheConfirmationDialog(onConfirm = onConfirmClearCache, onDismiss = onDismissClearCache)
+    }
+    activeLegalDoc?.let { doc ->
+        LegalDocumentSheet(docType = doc, isFoss = isFoss, onDismiss = onDismissLegal)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AccountAndCloudSection(
+    state: SettingsUiState,
+    onSignInClick: () -> Unit,
+    onSyncNow: () -> Unit,
+    onRequestLogout: () -> Unit,
+    onRequestDeleteAccount: () -> Unit,
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("settings_account_card"),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.AccountCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text("Optional Account & Sync Readiness", style = MaterialTheme.typography.titleMedium)
-            }
-            Text(
-                text = "Provider: ${capabilities.providerLabel}",
-                style = ChromaTabularMetricStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            when (accountState) {
-                AccountState.SignedOut -> {
-                    val signInDesc =
-                        if (DistributionInfo.IS_FOSS) {
-                            "FOSS builds stay 100% offline with zero Google Play Services or Firebase. " +
-                                "Activate a local offline profile preview below if desired."
-                        } else {
-                            "Optional Google Sign-In for future cloud swatch sync. Core scanning works 100% offline."
-                        }
-                    val buttonLabel =
-                        when {
-                            DistributionInfo.IS_FOSS -> "Enable Local Profile Preview"
-                            capabilities.isLiveFirebaseConfigured -> "Sign in with Google"
-                            else -> "Sign in (Google OAuth Preview)"
-                        }
-                    Text(
-                        text = signInDesc,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    FilledTonalButton(
-                        onClick = onSignIn,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("account_sign_in_button"),
-                    ) {
-                        Icon(Icons.AutoMirrored.Outlined.Login, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(buttonLabel)
-                    }
+            if (!state.authCapabilities.isSignInSupported) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Text("100% Offline & Air-Gapped", style = MaterialTheme.typography.titleMedium)
                 }
-                is AccountState.SignedIn -> {
-                    Text(
-                        text = "${accountState.displayName} (${accountState.email})",
-                        style = MaterialTheme.typography.bodyMedium,
+                Text(
+                    text = "FOSS builds store all swatches, project boards, and calibrations strictly on your device " +
+                        "with zero network access or trackers. Back up anytime using JSON Export below.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        Icons.Outlined.AccountCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
                     )
-                    Text(
-                        text = "Mode: ${accountState.provider.label}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Sign Out")
+                    Text("Account & Cloud Sync", style = MaterialTheme.typography.titleMedium)
+                }
+                when (val account = state.accountState) {
+                    AccountState.SignedOut -> {
+                        Text(
+                            text = "Back up your swatches, boards, and calibration settings safely across devices. " +
+                                "Core camera and color tools stay 100% offline.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FilledTonalButton(
+                            onClick = onSignInClick,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_sign_in_cta"),
+                        ) {
+                            Icon(Icons.AutoMirrored.Outlined.Login, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Sign In / Create Account", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    is AccountState.SignedIn -> {
+                        SignedInAccountBody(
+                            account = account,
+                            state = state,
+                            onSyncNow = onSyncNow,
+                            onRequestLogout = onRequestLogout,
+                            onRequestDeleteAccount = onRequestDeleteAccount,
+                        )
                     }
                 }
             }
@@ -192,12 +335,110 @@ fun OptionalAccountSyncCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TierPreviewCard(
+private fun SignedInAccountBody(
+    account: AccountState.SignedIn,
     state: SettingsUiState,
-    onSwitchTier: (AppTier) -> Unit,
+    onSyncNow: () -> Unit,
+    onRequestLogout: () -> Unit,
+    onRequestDeleteAccount: () -> Unit,
 ) {
-    val isPro = state.tier == AppTier.PRO
+    val initials =
+        account.displayName
+            .split(" ")
+            .filter { it.isNotBlank() }
+            .take(2)
+            .joinToString("") { it.first().uppercase() }
+            .ifBlank { "CT" }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Surface(
+            modifier = Modifier.size(44.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = initials,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = account.displayName,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (account.email.isNotBlank()) {
+                Text(
+                    text = account.email,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val syncLabel = formatSyncLabel(state.syncState.status, state.syncState.lastSyncedAtMs)
+            Text(
+                text = "${account.provider.label} · $syncLabel",
+                style = ChromaTabularMetricStyle,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val syncing = state.syncState.status == CloudSyncStatus.SYNCING
+        FilledTonalButton(
+            onClick = onSyncNow,
+            enabled = !syncing && !state.isBusy,
+            modifier = Modifier.heightIn(min = 48.dp).testTag("settings_sync_now_button"),
+        ) {
+            Icon(Icons.Outlined.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(if (syncing) "Syncing..." else "Sync Now", maxLines = 1)
+        }
+        OutlinedButton(
+            onClick = onRequestLogout,
+            enabled = !state.isBusy,
+            modifier = Modifier.heightIn(min = 48.dp).testTag("settings_logout_button"),
+        ) {
+            Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Log Out", maxLines = 1)
+        }
+    }
+    OutlinedButton(
+        onClick = onRequestDeleteAccount,
+        enabled = !state.isBusy,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_delete_account_button"),
+    ) {
+        Icon(Icons.Outlined.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("Delete Account", maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun PlanSummarySection(
+    tier: AppTier,
+    onOpenPlans: () -> Unit,
+) {
+    val isPro = tier == AppTier.PRO
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -210,35 +451,30 @@ private fun TierPreviewCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Plan & Tier Preview", style = MaterialTheme.typography.titleMedium)
+                Text("Subscription & Plan", style = MaterialTheme.typography.titleMedium)
                 ProInstrumentBadge(isProActive = isPro)
             }
             Text(
                 text =
-                "Current tier: ${state.tier.name} (${state.entitlementSource.name}) · " +
-                    if (state.isBillingLive) "Play Billing Live" else "Billing Off (Free ↔ Pro Preview Ready)",
-                style = ChromaTabularMetricStyle,
+                if (isPro) {
+                    "Pro Studio is active — Surface AI segmentation, 5-swatch K-Means, multi-light " +
+                        "comparisons, and SVG/CSS/ASE/PDF exports are unlocked."
+                } else {
+                    "Free Plan — live camera loupe, white-paper calibration, daltonization HUD, and " +
+                        "RAL/paint matching are free forever."
+                },
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            ProFeatureListCard()
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (isPro) {
-                    OutlinedButton(
-                        onClick = { onSwitchTier(AppTier.FREE) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    ) {
-                        Text("Switch to Free Tier")
-                    }
-                } else {
-                    Button(
-                        onClick = { onSwitchTier(AppTier.PRO) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    ) {
-                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Preview Pro (Free Until Play Launch)")
-                    }
-                }
+            OutlinedButton(
+                onClick = onOpenPlans,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_manage_plan_button"),
+            ) {
+                Text(
+                    text = if (isPro) "Manage Plan & Features" else "Compare Free vs. Pro Studio",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -246,13 +482,9 @@ private fun TierPreviewCard(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OpticalControlsCard(
+private fun OpticalAndThemeSection(
     state: SettingsUiState,
-    onSelectAperture: (ApertureSize) -> Unit,
-    onToggleTts: (Boolean) -> Unit,
-    onSpeechRateChange: (Float) -> Unit,
-    onDynamicColorChange: (Boolean) -> Unit,
-    onClearCalibration: () -> Unit,
+    viewModel: SettingsViewModel,
 ) {
     val s = state.settings
     Surface(
@@ -262,7 +494,21 @@ private fun OpticalControlsCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Optical & Accessibility Controls", style = MaterialTheme.typography.titleMedium)
+            Text("App & Optical Preferences", style = MaterialTheme.typography.titleMedium)
+            Text("Theme", style = MaterialTheme.typography.labelLarge)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                AppThemeMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = s.themeMode == mode,
+                        onClick = { viewModel.updateSettings { it.copy(themeMode = mode) } },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("theme_chip_${mode.name.lowercase()}"),
+                        label = { Text(mode.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    )
+                }
+            }
             Text("Default Sample Aperture", style = MaterialTheme.typography.labelLarge)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -271,54 +517,294 @@ private fun OpticalControlsCard(
                 ApertureSize.entries.forEach { ap ->
                     FilterChip(
                         selected = s.aperture == ap,
-                        onClick = { onSelectAperture(ap) },
+                        onClick = { viewModel.updateSettings { it.copy(aperture = ap) } },
                         modifier = Modifier.heightIn(min = 48.dp),
-                        label = { Text(ap.label) },
+                        label = { Text(ap.label, maxLines = 1) },
                     )
                 }
             }
-            SettingSwitchRow(
-                title = "Auto-Speak Color Readouts (TTS)",
-                subtitle = "Announces plain-English names when color changes",
-                checked = s.ttsAutoSpeak,
-                onCheckedChange = onToggleTts,
+            OpticalAudioAndCalibrationControls(
+                settings = s,
+                viewModel = viewModel,
             )
-            Column {
-                Text("Voice Speech Rate: ${"%.1f".format(s.ttsSpeechRate)}x", style = ChromaTabularMetricStyle)
-                Slider(
-                    value = s.ttsSpeechRate,
-                    onValueChange = onSpeechRateChange,
-                    valueRange = 0.6f..1.6f,
-                    modifier =
-                    Modifier.semantics {
-                        contentDescription = "Voice speech rate ${"%.1f".format(s.ttsSpeechRate)}x"
-                    },
-                )
-            }
-            SettingSwitchRow(
-                title = "Material You Chrome (Tinted UI)",
-                subtitle = "Opt-in wallpaper accent; Studio keeps neutral 18% grey so color judgement stays unbiased.",
-                checked = s.dynamicColorEnabled,
-                onCheckedChange = onDynamicColorChange,
-            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OpticalAudioAndCalibrationControls(
+    settings: io.appfactory.chromatruelab.data.preferences.ChromaUserSettings,
+    viewModel: SettingsViewModel,
+) {
+    Column {
+        Text(
+            text = "ΔE Shift Alert Threshold: ${"%.1f".format(settings.deltaEAlertThreshold)}",
+            style = ChromaTabularMetricStyle,
+        )
+        Slider(
+            value = settings.deltaEAlertThreshold.toFloat(),
+            onValueChange = { next ->
+                viewModel.updateSettings { it.copy(deltaEAlertThreshold = next.toDouble()) }
+            },
+            valueRange = 1.5f..7.0f,
+            modifier =
+            Modifier.semantics {
+                contentDescription = "Delta E alert threshold ${"%.1f".format(settings.deltaEAlertThreshold)}"
+            },
+        )
+    }
+    SettingSwitchRow(
+        title = "Tactile Instrument Haptics",
+        subtitle = "Subtle pulses when locking white balance or changing apertures",
+        checked = settings.hapticsEnabled,
+        onCheckedChange = { enabled -> viewModel.updateSettings { it.copy(hapticsEnabled = enabled) } },
+    )
+    SettingSwitchRow(
+        title = "Auto-Speak Color Readouts (TTS)",
+        subtitle = "Announces plain-English names when color changes",
+        checked = settings.ttsAutoSpeak,
+        onCheckedChange = { enabled -> viewModel.updateSettings { it.copy(ttsAutoSpeak = enabled) } },
+    )
+    Column {
+        Text("Voice Speech Rate: ${"%.1f".format(settings.ttsSpeechRate)}x", style = ChromaTabularMetricStyle)
+        Slider(
+            value = settings.ttsSpeechRate,
+            onValueChange = { rate -> viewModel.updateSettings { it.copy(ttsSpeechRate = rate) } },
+            valueRange = 0.6f..1.6f,
+            modifier =
+            Modifier.semantics {
+                contentDescription = "Voice speech rate ${"%.1f".format(settings.ttsSpeechRate)}x"
+            },
+        )
+    }
+    SettingSwitchRow(
+        title = "Material You Chrome (Tinted UI)",
+        subtitle = "Opt-in wallpaper accent; Studio keeps neutral 18% grey for unbiased color judgement.",
+        checked = settings.dynamicColorEnabled,
+        onCheckedChange = { enabled -> viewModel.updateSettings { it.copy(dynamicColorEnabled = enabled) } },
+    )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "Room Cal: ${settings.calibration.label}",
+            style = ChromaTabularMetricStyle,
+            modifier = Modifier.align(Alignment.CenterVertically).padding(end = 8.dp),
+        )
+        OutlinedButton(
+            onClick = viewModel::clearCalibration,
+            modifier = Modifier.align(Alignment.CenterVertically).heightIn(min = 48.dp),
+        ) {
+            Text("Reset AWB", maxLines = 1)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DataAndPrivacySection(
+    savedCount: Int,
+    isFoss: Boolean,
+    onExportJson: () -> Unit,
+    onImportJson: () -> Unit,
+    onRequestClearCache: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onOpenTerms: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Data & Privacy", style = MaterialTheme.typography.titleMedium)
+            Text("Swatches stored on device: $savedCount", style = ChromaTabularMetricStyle)
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = "Room Cal: ${s.calibration.label}",
-                    style = ChromaTabularMetricStyle,
-                    modifier = Modifier.align(Alignment.CenterVertically).padding(end = 8.dp),
+                FilledTonalButton(onClick = onExportJson, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.Download, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Export JSON", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                OutlinedButton(onClick = onImportJson, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.Upload, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Restore JSON", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            SettingsActionRow(
+                icon = Icons.Outlined.CleaningServices,
+                title = "Clear Temporary Cache",
+                subtitle = "Removes exported temp files while keeping your swatches",
+                onClick = onRequestClearCache,
+                testTag = "settings_clear_cache_row",
+            )
+            HorizontalDivider()
+            SettingsActionRow(
+                icon = Icons.Outlined.Policy,
+                title = "Privacy Policy",
+                subtitle =
+                if (isFoss) {
+                    "Offline & air-gapped privacy guarantee"
+                } else {
+                    "How ChromaTrue protects your data"
+                },
+                onClick = onOpenPrivacy,
+                testTag = "settings_privacy_row",
+            )
+            SettingsActionRow(
+                icon = Icons.Outlined.Description,
+                title = "Terms of Service",
+                subtitle = "Usage terms and optical accuracy disclaimer",
+                onClick = onOpenTerms,
+                testTag = "settings_terms_row",
+            )
+        }
+    }
+}
+
+@Composable
+private fun AboutAndGrowthSection(
+    isFoss: Boolean,
+    onRateApp: () -> Unit,
+    onShareApp: () -> Unit,
+    onSendFeedback: () -> Unit,
+    onOpenLicenses: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("About & Feedback", style = MaterialTheme.typography.titleMedium)
+            SettingsActionRow(
+                icon = Icons.Outlined.StarOutline,
+                title = if (isFoss) "Star on GitHub" else "Rate ChromaTrue",
+                subtitle = if (isFoss) "Support open-source optical tools" else "Leave a review on Google Play",
+                onClick = onRateApp,
+            )
+            SettingsActionRow(
+                icon = Icons.Outlined.Share,
+                title = "Share ChromaTrue",
+                subtitle = "Send a link to friends or teammates",
+                onClick = onShareApp,
+            )
+            SettingsActionRow(
+                icon = Icons.Outlined.Feedback,
+                title = "Send Feedback",
+                subtitle = "Report a color matching issue or feature idea",
+                onClick = onSendFeedback,
+            )
+            HorizontalDivider()
+            SettingsActionRow(
+                icon = Icons.Outlined.Code,
+                title = "Open-Source Licenses",
+                subtitle = "Version ${BuildConfig.VERSION_NAME} · Apache-2.0 & SIL OFL",
+                onClick = onOpenLicenses,
+                testTag = "settings_licenses_row",
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeveloperPreviewAccordion(
+    tier: AppTier,
+    onTogglePreview: (Boolean) -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val isPro = tier == AppTier.PRO
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { expanded = !expanded }
+                    .testTag("settings_developer_preview_toggle"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Developer Preview", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = if (isPro) "Previewing Pro Studio" else "Previewing Free Plan",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = if (expanded) "Collapse Developer Preview" else "Expand Developer Preview",
                 )
-                OutlinedButton(
-                    onClick = onClearCalibration,
-                    modifier = Modifier.align(Alignment.CenterVertically).heightIn(min = 48.dp),
-                ) {
-                    Text("Reset AWB")
+            }
+            AnimatedVisibility(visible = expanded) {
+                Column(modifier = Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SettingSwitchRow(
+                        title = "Enable Pro Studio Preview",
+                        subtitle = "Switch between Free and Pro capabilities locally for testing.",
+                        checked = isPro,
+                        onCheckedChange = onTogglePreview,
+                        modifier = Modifier.testTag("developer_pro_preview_switch"),
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    testTag: String? = null,
+) {
+    Row(
+        modifier =
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .let { mod -> if (testTag != null) mod.testTag(testTag) else mod }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -328,10 +814,11 @@ private fun SettingSwitchRow(
     subtitle: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
@@ -351,48 +838,72 @@ private fun SettingSwitchRow(
     }
 }
 
-@Composable
-private fun BackupAndPrivacyCard(
-    savedCount: Int,
-    onExportJson: () -> Unit,
-    onImportJson: () -> Unit,
+private fun formatSyncLabel(
+    status: CloudSyncStatus,
+    lastSyncedAtMs: Long?,
+): String {
+    if (lastSyncedAtMs == null || lastSyncedAtMs <= 0L) return status.label
+    val timeStr = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(lastSyncedAtMs))
+    return "${status.label} ($timeStr)"
+}
+
+private fun openRateApp(
+    context: Context,
+    isFoss: Boolean,
+    onError: (String) -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Local Backup & Privacy Guarantee", style = MaterialTheme.typography.titleMedium)
-            Text("Swatches stored offline: $savedCount", style = ChromaTabularMetricStyle)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = onExportJson, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Icon(Icons.Outlined.Download, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Export JSON")
-                }
-                OutlinedButton(onClick = onImportJson, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Icon(Icons.Outlined.Upload, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Restore JSON")
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                val privacyText =
-                    if (DistributionInfo.IS_FOSS) {
-                        "Channel: ${DistributionInfo.CHANNEL} · Zero Internet permission · Zero ads · Zero telemetry."
-                    } else {
-                        "Channel: ${DistributionInfo.CHANNEL} · Core scanning runs 100% offline · " +
-                            "Sign-in is strictly optional."
-                    }
-                Text(
-                    text = privacyText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    val uri =
+        if (isFoss) {
+            Uri.parse("https://github.com/maansinghsidhu/chroma-true")
+        } else {
+            Uri.parse("market://details?id=${context.packageName}")
         }
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        val fallback = Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, fallback).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: ActivityNotFoundException) {
+            onError("No browser or store app available on this device.")
+        }
+    }
+}
+
+private fun shareChromaTrueApp(
+    context: Context,
+    onError: (String) -> Unit,
+) {
+    val shareIntent =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(
+                Intent.EXTRA_TEXT,
+                "Check out ChromaTrue — calibrated offline camera color detector, paint matcher & " +
+                    "color-blindness helper: https://github.com/maansinghsidhu/chroma-true",
+            )
+        }
+    try {
+        val chooser = Intent.createChooser(shareIntent, "Share ChromaTrue").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(chooser)
+    } catch (_: ActivityNotFoundException) {
+        onError("No app available to share right now.")
+    }
+}
+
+private fun sendFeedbackEmail(
+    context: Context,
+    onError: (String) -> Unit,
+) {
+    val mailIntent =
+        Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("mailto:support@appfactory.io")
+            putExtra(Intent.EXTRA_SUBJECT, "ChromaTrue v${BuildConfig.VERSION_NAME} Feedback")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    try {
+        context.startActivity(mailIntent)
+    } catch (_: ActivityNotFoundException) {
+        onError("No email app configured. Reach us via GitHub Issues on maansinghsidhu/chroma-true.")
     }
 }

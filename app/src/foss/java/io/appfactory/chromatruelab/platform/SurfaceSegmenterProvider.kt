@@ -145,6 +145,7 @@ class LiteRtSurfaceSegmenter(
         bitmap: Bitmap,
         tflite: Interpreter,
     ): IntArray? = synchronized(lifecycleLock) {
+        if (interpreter !== tflite) return null
         return try {
             val resized = Bitmap.createScaledBitmap(bitmap, INPUT_SIZE, INPUT_SIZE, true)
             val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)

@@ -18,7 +18,7 @@ PRO STUDIO & ON-DEVICE AI FEATURES
 • 5-Swatch CIELAB K-Means Palette Extractor: Extract dominant surface palettes with complementary, split-complementary, triadic, analogous, and trim/accent suggestions.
 • Multi-Light Comparison Cards: Compare Daylight vs. Warm Indoor Bulb captures side by side with a ΔE2000 shift warning before buying paint.
 • Offline Export Studio: Export swatch boards to SVG, CSS custom properties, Jetpack Compose Color.kt, Adobe ASE, or printable PDF cards.
-• Honest Preview: All Pro AI tools run 100% on-device and can be previewed directly via the Settings Free ↔ Pro switcher.
+• Honest Preview: All Pro Studio tools run 100% on-device with clear Free vs. Pro plans and zero predatory subscriptions.
 
 NATIVE ANDROID SUPERPOWERS
 • Quick Settings Tile ("Color-Blind Eye"): Launch live daltonization and spoken color naming from anywhere.
@@ -29,4 +29,4 @@ NATIVE ANDROID SUPERPOWERS
 PRIVACY & OPEN SOURCE TRANSPARENCY
 • Zero ads and zero mandatory sign-up across every build—every Free and Pro optical/AI feature runs 100% offline on-device.
 • Open-source Kotlin & Jetpack Compose: F-Droid / FOSS builds have zero INTERNET permission, zero analytics, and zero Google Services.
-• Google Play builds support optional Google Sign-In and optional Firebase Crashlytics/Analytics/Remote Config diagnostics while keeping all camera and color lab features completely offline.
+• Google Play builds support optional Google Sign-In and Email & Password cloud backup for your swatches and preferences while keeping all camera and color lab features completely offline.

@@ -55,6 +55,7 @@ data class InspectorUiState(
     val lightA: MultiLightEndpoint? = null,
     val lightB: MultiLightEndpoint? = null,
     val liveShiftDeltaE: Double? = null,
+    val deltaEAlertThreshold: Double = 3.5,
     val savedComparisons: List<MultiLightComparisonEntity> = emptyList(),
     val tier: AppTier = AppTier.FREE,
     val isBillingLive: Boolean = false,
@@ -165,6 +166,14 @@ class InspectorViewModel(
             }
         }
         viewModelScope.launch {
+            container.preferencesRepository.settingsFlow
+                .map { it.deltaEAlertThreshold }
+                .distinctUntilChanged()
+                .collect { threshold ->
+                    _uiState.update { it.copy(deltaEAlertThreshold = threshold) }
+                }
+        }
+        viewModelScope.launch {
             container.comparisonDao.observeComparisons().collect { list ->
                 _uiState.update { it.copy(savedComparisons = list) }
             }
@@ -175,10 +184,15 @@ class InspectorViewModel(
         savedStateHandle[KEY_SOURCE_FILTER] = source?.name
         sourceFilterFlow.value = source
         _uiState.update { state ->
+            val quickMatches =
+                ColorCatalogRepository.findTopMatches(
+                    lab = state.sample.lab,
+                    limit = 6,
+                    sourceFilter = source,
+                )
             state.copy(
                 sourceFilter = source,
-                filteredMatches =
-                state.filteredMatches.filter { match -> source == null || match.entry.source == source },
+                filteredMatches = quickMatches,
             )
         }
     }

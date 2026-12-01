@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -24,6 +25,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -105,9 +107,16 @@ class AppRootUiTest {
         composeRule.onNodeWithText("Surface AI").performScrollTo().performClick()
         composeRule.onNodeWithText("Preview Pro").performClick()
         composeRule.onNodeWithText("ChromaTrue Pro Studio").assertIsDisplayed()
-        composeRule.onNodeWithText("Preview Pro (Free Until Play Launch)").assertIsDisplayed()
+        composeRule.onNodeWithText("View Pro Plans").assertIsDisplayed()
+        composeRule.onNodeWithText("Continue with Free Tier").assertIsDisplayed()
 
-        composeRule.onNodeWithText("Continue with Free Tier").performClick()
+        composeRule.onNodeWithText("View Pro Plans").performClick()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithText("Free vs. Pro Studio").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Free vs. Pro Studio").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
         composeRule.onNodeWithText("Inspector").performClick()
         composeRule.onNodeWithText("Preview Pro Multi-Light Cards").performScrollTo().assertIsDisplayed()
 
@@ -124,12 +133,16 @@ class AppRootUiTest {
         }
 
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("Preview Pro (Free Until Play Launch)").performScrollTo().performClick()
+        composeRule.onNodeWithTag("settings_developer_preview_toggle").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithTag("developer_pro_preview_switch").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("developer_pro_preview_switch").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 3_000) {
             composeRule.onAllNodesWithText("◆ PRO ACTIVE").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("◆ PRO ACTIVE").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Switch to Free Tier").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Manage Plan & Features").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Inspector").performClick()
         composeRule.onNodeWithText("Lock Light A").performScrollTo().assertIsDisplayed()
@@ -185,28 +198,33 @@ class AppRootUiTest {
     }
 
     @Test
-    fun optionalAccountSignIn_togglesCleanlyInSettingsAndBoards() {
+    fun accountSection_matchesFlavorCapabilitiesWithoutDeadControls() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val container = AppContainer(context)
         composeRule.setContent {
             ChromaTrueApp(container = container)
         }
 
-        composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("Optional Account & Sync Readiness").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("account_sign_in_button").performScrollTo().performClick()
-        composeRule.waitUntil(timeoutMillis = 3_000) {
-            composeRule.onAllNodesWithText("Sign Out").fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.onNodeWithText("Sign Out").performScrollTo().assertIsDisplayed()
+        if (!container.accountAuthRepository.capabilities.isSignInSupported) {
+            composeRule.onNodeWithText("Settings").performClick()
+            composeRule.onNodeWithText("100% Offline & Air-Gapped").performScrollTo().assertIsDisplayed()
+            assertTrue(composeRule.onAllNodesWithText("Connect").fetchSemanticsNodes().isEmpty())
+            assertTrue(composeRule.onAllNodesWithText("Sign Out").fetchSemanticsNodes().isEmpty())
+            assertTrue(composeRule.onAllNodesWithTag("settings_sign_in_cta").fetchSemanticsNodes().isEmpty())
 
-        composeRule.onNodeWithText("Boards").performClick()
-        composeRule.onNodeWithText("Swatch Backup & Sync").assertIsDisplayed()
-        composeRule.onNodeWithText("Sign Out").performClick()
-        composeRule.waitUntil(timeoutMillis = 3_000) {
-            composeRule.onAllNodesWithText("Connect").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onNodeWithText("Boards").performClick()
+            composeRule.onNodeWithText("On-Device Room Vault").assertIsDisplayed()
+            assertTrue(composeRule.onAllNodesWithText("Connect").fetchSemanticsNodes().isEmpty())
+            assertTrue(composeRule.onAllNodesWithText("Sign Out").fetchSemanticsNodes().isEmpty())
+        } else {
+            composeRule.onNodeWithText("Settings").performClick()
+            composeRule.onNodeWithText("Account & Cloud Sync").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("settings_sign_in_cta").performScrollTo().assertIsDisplayed()
+
+            composeRule.onNodeWithText("Boards").performClick()
+            composeRule.onNodeWithText("Cloud Swatch Backup").assertIsDisplayed()
+            composeRule.onNodeWithText("Sign In").assertIsDisplayed()
         }
-        composeRule.onNodeWithText("Connect").assertIsDisplayed()
     }
 
     @Test
