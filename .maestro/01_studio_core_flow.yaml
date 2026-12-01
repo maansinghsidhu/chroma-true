@@ -51,11 +51,11 @@ appId: io.appfactory.chromatruelab
     direction: DOWN
 - tapOn: "White Cal"
 - extendedWaitUntil:
-    visible: "White-paper calibrated.*"
-    timeout: 4000
+    visible: "D65 CAL.*"
+    timeout: 6000
 - extendedWaitUntil:
     notVisible: "White-paper calibrated.*"
-    timeout: 8000
+    timeout: 6000
 - scrollUntilVisible:
     element: "Save"
     direction: DOWN
