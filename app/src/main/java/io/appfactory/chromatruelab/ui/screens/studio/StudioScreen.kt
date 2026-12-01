@@ -363,25 +363,13 @@ private fun LoadedPhotoViewport(
             colorFilter = colorFilter,
             modifier = Modifier.fillMaxSize(),
         )
-        val resistorBandFracs =
-            listOf(0.41f, 0.46f, 0.51f, 0.58f).map { f ->
-                mapFitAxisToOverlay(f, fitBounds.left, fitBounds.width, containerSize.width)
-            }
-        val resistorSpanLeft = mapFitAxisToOverlay(0.33f, fitBounds.left, fitBounds.width, containerSize.width)
-        val resistorSpanRight = mapFitAxisToOverlay(0.67f, fitBounds.left, fitBounds.width, containerSize.width)
-        val resistorCenterY = mapFitAxisToOverlay(0.5f, fitBounds.top, fitBounds.height, containerSize.height)
-        OpticalReticleOverlay(
-            mode = state.reticleMode,
-            aperture = state.aperture,
-            sampledArgb = state.sampledColor.calibratedArgb,
-            matchedArgb = bestArgb,
-            tapNormX = overlayNormX,
-            tapNormY = overlayNormY,
-            resistorBands = state.resistorResult?.bands ?: emptyList(),
-            resistorSpanLeftNorm = resistorSpanLeft,
-            resistorSpanWidthNorm = (resistorSpanRight - resistorSpanLeft).coerceAtLeast(0.12f),
-            resistorCenterYNorm = resistorCenterY,
-            resistorBandFracs = resistorBandFracs,
+        PhotoReticleStageOverlay(
+            state = state,
+            bestArgb = bestArgb,
+            overlayNormX = overlayNormX,
+            overlayNormY = overlayNormY,
+            fitBounds = fitBounds,
+            containerSize = containerSize,
         )
         FilledTonalButton(
             onClick = onClearPhoto,
@@ -391,6 +379,37 @@ private fun LoadedPhotoViewport(
             Text("Live Camera")
         }
     }
+}
+
+@Composable
+private fun PhotoReticleStageOverlay(
+    state: StudioUiState,
+    bestArgb: Int,
+    overlayNormX: Float,
+    overlayNormY: Float,
+    fitBounds: FitImageBounds,
+    containerSize: IntSize,
+) {
+    val resistorBandFracs =
+        listOf(0.41f, 0.46f, 0.51f, 0.58f).map { f ->
+            mapFitAxisToOverlay(f, fitBounds.left, fitBounds.width, containerSize.width)
+        }
+    val resistorSpanLeft = mapFitAxisToOverlay(0.33f, fitBounds.left, fitBounds.width, containerSize.width)
+    val resistorSpanRight = mapFitAxisToOverlay(0.67f, fitBounds.left, fitBounds.width, containerSize.width)
+    val resistorCenterY = mapFitAxisToOverlay(0.5f, fitBounds.top, fitBounds.height, containerSize.height)
+    OpticalReticleOverlay(
+        mode = state.reticleMode,
+        aperture = state.aperture,
+        sampledArgb = state.sampledColor.calibratedArgb,
+        matchedArgb = bestArgb,
+        tapNormX = overlayNormX,
+        tapNormY = overlayNormY,
+        resistorBands = state.resistorResult?.bands ?: emptyList(),
+        resistorSpanLeftNorm = resistorSpanLeft,
+        resistorSpanWidthNorm = (resistorSpanRight - resistorSpanLeft).coerceAtLeast(0.12f),
+        resistorCenterYNorm = resistorCenterY,
+        resistorBandFracs = resistorBandFracs,
+    )
 }
 
 @Suppress("LongParameterList")

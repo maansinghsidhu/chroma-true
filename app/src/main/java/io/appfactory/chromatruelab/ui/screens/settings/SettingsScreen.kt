@@ -344,6 +344,51 @@ private fun SignedInAccountBody(
     onRequestLogout: () -> Unit,
     onRequestDeleteAccount: () -> Unit,
 ) {
+    val syncLabel = formatSyncLabel(state.syncState.status, state.syncState.lastSyncedAtMs)
+    SignedInIdentityHeader(account = account, syncLabel = syncLabel)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val syncing = state.syncState.status == CloudSyncStatus.SYNCING
+        FilledTonalButton(
+            onClick = onSyncNow,
+            enabled = !syncing && !state.isBusy,
+            modifier = Modifier.heightIn(min = 48.dp).testTag("settings_sync_now_button"),
+        ) {
+            Icon(Icons.Outlined.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(if (syncing) "Syncing..." else "Sync Now", maxLines = 1)
+        }
+        OutlinedButton(
+            onClick = onRequestLogout,
+            enabled = !state.isBusy,
+            modifier = Modifier.heightIn(min = 48.dp).testTag("settings_logout_button"),
+        ) {
+            Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Log Out", maxLines = 1)
+        }
+    }
+    OutlinedButton(
+        onClick = onRequestDeleteAccount,
+        enabled = !state.isBusy,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_delete_account_button"),
+    ) {
+        Icon(Icons.Outlined.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("Delete Account", maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun SignedInIdentityHeader(
+    account: AccountState.SignedIn,
+    syncLabel: String,
+) {
     val initials =
         account.displayName
             .split(" ")
@@ -385,7 +430,6 @@ private fun SignedInAccountBody(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            val syncLabel = formatSyncLabel(state.syncState.status, state.syncState.lastSyncedAtMs)
             Text(
                 text = "${account.provider.label} · $syncLabel",
                 style = ChromaTabularMetricStyle,
@@ -394,42 +438,6 @@ private fun SignedInAccountBody(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val syncing = state.syncState.status == CloudSyncStatus.SYNCING
-        FilledTonalButton(
-            onClick = onSyncNow,
-            enabled = !syncing && !state.isBusy,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("settings_sync_now_button"),
-        ) {
-            Icon(Icons.Outlined.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(if (syncing) "Syncing..." else "Sync Now", maxLines = 1)
-        }
-        OutlinedButton(
-            onClick = onRequestLogout,
-            enabled = !state.isBusy,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("settings_logout_button"),
-        ) {
-            Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Log Out", maxLines = 1)
-        }
-    }
-    OutlinedButton(
-        onClick = onRequestDeleteAccount,
-        enabled = !state.isBusy,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_delete_account_button"),
-    ) {
-        Icon(Icons.Outlined.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text("Delete Account", maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

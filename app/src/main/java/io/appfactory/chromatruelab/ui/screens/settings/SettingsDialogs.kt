@@ -25,12 +25,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-enum class LegalDocType(val title: String) {
-    PRIVACY_POLICY("Privacy Policy"),
-    TERMS_OF_SERVICE("Terms of Service"),
-    OPEN_SOURCE_LICENSES("Open-Source Licenses"),
-}
-
 @Composable
 fun LogoutConfirmationDialog(
     onConfirm: () -> Unit,

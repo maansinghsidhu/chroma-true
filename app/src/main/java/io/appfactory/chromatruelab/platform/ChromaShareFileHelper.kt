@@ -27,7 +27,7 @@ object ChromaShareFileHelper {
         val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
         val cleaned = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
         val safeName =
-            if (cleaned.isBlank() || cleaned == "." || cleaned == ".." || cleaned.startsWith(".")) {
+            if (cleaned.isBlank() || cleaned.startsWith(".")) {
                 "chromatruelab_export.dat"
             } else {
                 cleaned
@@ -87,12 +87,15 @@ object ChromaShareFileHelper {
         var result: Bitmap? = null
         var raw: Bitmap? = null
         try {
-            val bounds = readImageBounds(context, uri)
+            val bounds = ChromaMediaDecodeOps.readImageBounds(context, uri)
             if (bounds != null) {
-                val sampleSize = computeSampleSize(bounds.first, bounds.second)
-                raw = decodeDownsampled(context, uri, sampleSize)
+                val sampleSize = ChromaMediaDecodeOps.computeSampleSize(bounds.first, bounds.second, MAX_DECODE_DIM)
+                raw = ChromaMediaDecodeOps.decodeDownsampled(context, uri, sampleSize)
                 if (raw != null && raw.width > 0 && raw.height > 0) {
-                    result = rotateBitmapIfNeeded(raw, readExifRotation(context, uri))
+                    result = ChromaMediaDecodeOps.rotateBitmapIfNeeded(
+                        raw,
+                        ChromaMediaDecodeOps.readExifRotation(context, uri),
+                    )
                 }
             }
         } catch (_: IOException) {
@@ -124,7 +127,7 @@ object ChromaShareFileHelper {
         when {
             declaredTooBig -> Result.failure(IllegalArgumentException("Backup file exceeds 5 MB limit"))
             stream == null -> Result.failure(IOException("Unable to open selected file"))
-            else -> stream.use { input -> readBoundedStream(input, maxBytes) }
+            else -> stream.use { input -> ChromaMediaDecodeOps.readBoundedStream(input, maxBytes) }
         }
     } catch (e: IOException) {
         Result.failure(e)
@@ -135,8 +138,10 @@ object ChromaShareFileHelper {
     } catch (e: OutOfMemoryError) {
         Result.failure(IllegalStateException("Backup file is too large for device memory", e))
     }
+}
 
-    private fun readBoundedStream(
+private object ChromaMediaDecodeOps {
+    fun readBoundedStream(
         input: java.io.InputStream,
         maxBytes: Int,
     ): Result<String> {
@@ -158,7 +163,7 @@ object ChromaShareFileHelper {
         }
     }
 
-    private fun readImageBounds(
+    fun readImageBounds(
         context: Context,
         uri: Uri,
     ): Pair<Int, Int>? {
@@ -167,18 +172,19 @@ object ChromaShareFileHelper {
         return if (opts.outWidth > 0 && opts.outHeight > 0) opts.outWidth to opts.outHeight else null
     }
 
-    private fun computeSampleSize(
+    fun computeSampleSize(
         width: Int,
         height: Int,
+        maxDim: Int,
     ): Int {
         var sampleSize = 1
-        while (width / sampleSize > MAX_DECODE_DIM || height / sampleSize > MAX_DECODE_DIM) {
+        while (width / sampleSize > maxDim || height / sampleSize > maxDim) {
             sampleSize *= 2
         }
         return sampleSize
     }
 
-    private fun decodeDownsampled(
+    fun decodeDownsampled(
         context: Context,
         uri: Uri,
         sampleSize: Int,
@@ -189,7 +195,7 @@ object ChromaShareFileHelper {
         }
     }
 
-    private fun rotateBitmapIfNeeded(
+    fun rotateBitmapIfNeeded(
         bitmap: Bitmap,
         rotation: Float,
     ): Bitmap {
@@ -200,7 +206,7 @@ object ChromaShareFileHelper {
         return rotated
     }
 
-    private fun readExifRotation(
+    fun readExifRotation(
         context: Context,
         uri: Uri,
     ): Float = try {

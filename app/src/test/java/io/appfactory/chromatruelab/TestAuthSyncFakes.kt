@@ -116,26 +116,36 @@ internal class FakeAccountAuthRepository(
     override suspend fun deleteAccount(
         beforeAuthDelete: suspend (uid: String) -> Result<Unit>,
     ): DeleteAccountResult {
-        val current =
-            _accountState.value as? AccountState.SignedIn
-                ?: return DeleteAccountResult.Failure("No signed-in cloud account found.")
-        if (requiresRecentLogin) {
-            events.add("deleteAccount:requiresRecentLogin")
-            return DeleteAccountResult.RequiresRecentLogin(
-                provider = current.provider,
-                email = current.email,
-                message = "Please verify your sign-in before deleting your account.",
-            )
+        val current = _accountState.value as? AccountState.SignedIn
+        val blockedMessage = deleteFailureMessage
+        return when {
+            current == null -> DeleteAccountResult.Failure("No signed-in cloud account found.")
+            requiresRecentLogin -> {
+                events.add("deleteAccount:requiresRecentLogin")
+                DeleteAccountResult.RequiresRecentLogin(
+                    provider = current.provider,
+                    email = current.email,
+                    message = "Please verify your sign-in before deleting your account.",
+                )
+            }
+            blockedMessage != null -> DeleteAccountResult.Failure(blockedMessage)
+            else -> executeDeleteFlow(current.uid, beforeAuthDelete)
         }
-        deleteFailureMessage?.let { return DeleteAccountResult.Failure(it) }
+    }
+
+    private suspend fun executeDeleteFlow(
+        uid: String,
+        beforeAuthDelete: suspend (uid: String) -> Result<Unit>,
+    ): DeleteAccountResult {
         events.add("deleteAccount:beforeAuthDelete")
-        val cleanup = beforeAuthDelete(current.uid)
-        if (cleanup.isFailure) {
-            return DeleteAccountResult.Failure(cleanup.exceptionOrNull()?.message ?: "Cloud cleanup failed")
+        val cleanup = beforeAuthDelete(uid)
+        return if (cleanup.isFailure) {
+            DeleteAccountResult.Failure(cleanup.exceptionOrNull()?.message ?: "Cloud cleanup failed")
+        } else {
+            events.add("deleteAccount:remote")
+            _accountState.value = AccountState.SignedOut
+            DeleteAccountResult.Success
         }
-        events.add("deleteAccount:remote")
-        _accountState.value = AccountState.SignedOut
-        return DeleteAccountResult.Success
     }
 }
 

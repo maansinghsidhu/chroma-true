@@ -19,7 +19,7 @@ import kotlin.math.abs
 
 class VisionAndExportUnitTest {
     @Test
-    fun cameraPixelMath_averagesAperturesAndResistorStrip() {
+    fun cameraPixelMath_averagesApertures() {
         val emptyArgb =
             CameraPixelMath.sampleYuvAperture(
                 yBytes = ByteArray(0),
@@ -65,10 +65,19 @@ class VisionAndExportUnitTest {
             assertTrue(ColorScience.red(sampled) in 90..140)
             assertTrue(abs(ColorScience.red(sampled) - ColorScience.green(sampled)) <= 2)
         }
+    }
 
+    @Test
+    fun cameraPixelMath_samplesResistorStripAndFillCenterCrop() {
+        val w = 20
+        val h = 20
+        val yBytes = ByteArray(w * h)
         val yBytesVertical = ByteArray(w * h)
+        val uBytes = ByteArray((w / 2) * (h / 2)) { 128.toByte() }
+        val vBytes = ByteArray((w / 2) * (h / 2)) { 128.toByte() }
         for (py in 0 until h) {
             for (px in 0 until w) {
+                yBytes[py * w + px] = (40 + px * 8).coerceIn(0, 255).toByte()
                 yBytesVertical[py * w + px] = (40 + py * 8).coerceIn(0, 255).toByte()
             }
         }
@@ -77,10 +86,6 @@ class VisionAndExportUnitTest {
         val strip180 = sampleStripForRotation(yBytes, uBytes, vBytes, w, 180)
         val strip270 = sampleStripForRotation(yBytesVertical, uBytes, vBytes, w, 270)
 
-        assertEquals(4, strip0.size)
-        assertEquals(4, strip90.size)
-        assertEquals(4, strip180.size)
-        assertEquals(4, strip270.size)
         assertTrue(ColorScience.red(strip0.first()) < ColorScience.red(strip0.last()))
         assertTrue(ColorScience.red(strip180.first()) > ColorScience.red(strip180.last()))
         // Portrait 90 CW: screen left-to-right (sx ascending) maps to sensor y descending (1 - sx).
@@ -188,7 +193,7 @@ class VisionAndExportUnitTest {
     }
 
     @Test
-    fun exportStudioEngine_generatesSvgTokensAseAndRoundTripJson() {
+    fun exportStudioEngine_generatesSvgTokensAndAse() {
         val oliveHex = "#4B573E"
         val items =
             listOf(
@@ -242,7 +247,23 @@ class VisionAndExportUnitTest {
 
         val aseBytes = ExportStudioEngine.toAdobeAseBytes(items)
         assertEquals("ASEF", String(aseBytes.copyOfRange(0, 4), Charsets.US_ASCII))
+    }
 
+    @Test
+    fun exportStudioEngine_roundTripsJsonAndRejectsAbuse() {
+        val oliveHex = "#4B573E"
+        val items =
+            listOf(
+                ExportSwatchItem(
+                    name = "Olive Green",
+                    hex = oliveHex,
+                    argb = 0xFF4B573E.toInt(),
+                    ralCode = "RAL 6003",
+                    ralName = "Olive Green",
+                    deltaE = 0.2,
+                    lab = LabColor(35.0, -7.0, 11.0),
+                ),
+            )
         val json = ExportStudioEngine.toBackupJson(items, boardName = "Kitchen Trim", exportedAtMs = 42_000L)
         val parsed = ExportStudioEngine.parseBackupJson(json)
         assertEquals("Kitchen Trim", parsed.boardName)

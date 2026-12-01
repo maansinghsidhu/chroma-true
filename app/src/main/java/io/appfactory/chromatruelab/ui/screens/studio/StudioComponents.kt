@@ -176,30 +176,15 @@ private fun TelemetryActionIcons(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
-            modifier =
-            Modifier
-                .widthIn(min = 48.dp)
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .clickable {
-                    if (state.hapticsEnabled) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
-                    onAction(StudioAction.CYCLE_APERTURE)
-                }.semantics { contentDescription = "Sample aperture ${state.aperture.description}" },
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    text = state.aperture.label,
-                    style = ChromaTabularMetricStyle.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        ApertureCycleButton(
+            aperture = state.aperture,
+            onClick = {
+                if (state.hapticsEnabled) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                onAction(StudioAction.CYCLE_APERTURE)
+            },
+        )
         IconButton(
             onClick = {
                 if (state.hapticsEnabled) {
@@ -250,6 +235,33 @@ private fun TelemetryActionIcons(
                 Icons.Outlined.PhotoLibrary,
                 contentDescription = "Inspect photo from gallery",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ApertureCycleButton(
+    aperture: io.appfactory.chromatruelab.domain.model.ApertureSize,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier =
+        Modifier
+            .widthIn(min = 48.dp)
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "Sample aperture ${aperture.description}" },
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = aperture.label,
+                style = ChromaTabularMetricStyle.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -801,38 +813,50 @@ fun OpticalBenchFallbackStage(
                     Text("Inspect Photo", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            OpticalReferenceSwatchesFlow(
+                referenceSwatches = referenceSwatches,
+                onSelectSampleArgb = onSelectSampleArgb,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OpticalReferenceSwatchesFlow(
+    referenceSwatches: List<Pair<String, Int>>,
+    onSelectSampleArgb: (Int) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        referenceSwatches.forEach { (label, argb) ->
+            Surface(
+                modifier =
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onSelectSampleArgb(argb) }
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "Sample reference color $label"
+                    },
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                referenceSwatches.forEach { (label, argb) ->
-                    Surface(
-                        modifier =
-                        Modifier
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { onSelectSampleArgb(argb) }
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = "Sample reference color $label"
-                            },
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            SwatchChipSquare(argb = argb, sizeDp = 24)
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SwatchChipSquare(argb = argb, sizeDp = 24)
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

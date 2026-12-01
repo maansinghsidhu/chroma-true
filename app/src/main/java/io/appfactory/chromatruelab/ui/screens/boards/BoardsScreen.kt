@@ -491,9 +491,8 @@ private fun BoardCard(
 
 private fun parseOpaqueHexArgb(rawHex: String): Int? {
     val clean = rawHex.trim().removePrefix("#")
-    if (clean.length != 6) return null
-    val rgb = clean.toIntOrNull(16) ?: return null
-    return rgb or (0xFF shl 24)
+    val rgb = if (clean.length == 6) clean.toIntOrNull(16) else null
+    return rgb?.or(0xFF shl 24)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

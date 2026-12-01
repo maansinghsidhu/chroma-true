@@ -219,16 +219,7 @@ private fun AppShellScaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             if (!isWide && isTopLevelRoute) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    ChromaDestination.entries.forEach { dest ->
-                        NavigationBarItem(
-                            selected = currentRoute == dest.route,
-                            onClick = { navigateToTab(dest) },
-                            icon = { Icon(dest.icon, contentDescription = null) },
-                            label = { Text(dest.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        )
-                    }
-                }
+                ChromaBottomNavigationBar(currentRoute = currentRoute, onSelect = navigateToTab)
             }
         },
     ) { innerPadding ->
@@ -240,20 +231,7 @@ private fun AppShellScaffold(
                 .consumeWindowInsets(innerPadding),
         ) {
             if (isWide && isTopLevelRoute) {
-                NavigationRail(
-                    modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    windowInsets = WindowInsets(0),
-                ) {
-                    ChromaDestination.entries.forEach { dest ->
-                        NavigationRailItem(
-                            selected = currentRoute == dest.route,
-                            onClick = { navigateToTab(dest) },
-                            icon = { Icon(dest.icon, contentDescription = null) },
-                            label = { Text(dest.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        )
-                    }
-                }
+                ChromaSideNavigationRail(currentRoute = currentRoute, onSelect = navigateToTab)
             }
             Box(modifier = Modifier.weight(1f).fillMaxSize()) {
                 ChromaNavHost(
@@ -270,6 +248,44 @@ private fun AppShellScaffold(
                     navigateToTab = navigateToTab,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ChromaBottomNavigationBar(
+    currentRoute: String,
+    onSelect: (ChromaDestination) -> Unit,
+) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        ChromaDestination.entries.forEach { dest ->
+            NavigationBarItem(
+                selected = currentRoute == dest.route,
+                onClick = { onSelect(dest) },
+                icon = { Icon(dest.icon, contentDescription = null) },
+                label = { Text(dest.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChromaSideNavigationRail(
+    currentRoute: String,
+    onSelect: (ChromaDestination) -> Unit,
+) {
+    NavigationRail(
+        modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        windowInsets = WindowInsets(0),
+    ) {
+        ChromaDestination.entries.forEach { dest ->
+            NavigationRailItem(
+                selected = currentRoute == dest.route,
+                onClick = { onSelect(dest) },
+                icon = { Icon(dest.icon, contentDescription = null) },
+                label = { Text(dest.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            )
         }
     }
 }

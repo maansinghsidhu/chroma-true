@@ -31,6 +31,12 @@ import java.io.File
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 
+enum class LegalDocType(val title: String) {
+    PRIVACY_POLICY("Privacy Policy"),
+    TERMS_OF_SERVICE("Terms of Service"),
+    OPEN_SOURCE_LICENSES("Open-Source Licenses"),
+}
+
 data class SettingsUiState(
     val settings: ChromaUserSettings = ChromaUserSettings(),
     val tier: AppTier = AppTier.FREE,
@@ -260,23 +266,6 @@ class SettingsViewModel(
         _uiState.update { it.copy(statusMessage = null) }
     }
 
-    private fun deleteDirectoryContents(dir: File): Long {
-        if (!dir.exists() || !dir.isDirectory) return 0L
-        var total = 0L
-        dir.listFiles()?.forEach { child ->
-            total +=
-                if (child.isDirectory) {
-                    val nested = deleteDirectoryContents(child)
-                    child.delete()
-                    nested
-                } else {
-                    val len = child.length()
-                    if (child.delete()) len else 0L
-                }
-        }
-        return total
-    }
-
     class Factory(
         private val context: Context,
         private val container: AppContainer,
@@ -287,4 +276,21 @@ class SettingsViewModel(
             return SettingsViewModel(appCtx, container) as T
         }
     }
+}
+
+private fun deleteDirectoryContents(dir: File): Long {
+    if (!dir.exists() || !dir.isDirectory) return 0L
+    var total = 0L
+    dir.listFiles()?.forEach { child ->
+        total +=
+            if (child.isDirectory) {
+                val nested = deleteDirectoryContents(child)
+                child.delete()
+                nested
+            } else {
+                val len = child.length()
+                if (child.delete()) len else 0L
+            }
+    }
+    return total
 }
