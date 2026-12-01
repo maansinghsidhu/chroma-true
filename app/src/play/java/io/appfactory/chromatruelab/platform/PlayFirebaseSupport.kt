@@ -34,8 +34,9 @@ internal object PlayFirebaseEnv {
 
     fun configuredTenantId(): String = BuildConfig.FIREBASE_TENANT_ID.trim()
 
-    fun configuredFirestoreDbId(): String =
-        BuildConfig.FIRESTORE_DATABASE_ID.trim().ifEmpty { "chroma-true" }
+    fun configuredFirestoreDbId(): String {
+        return BuildConfig.FIRESTORE_DATABASE_ID.trim().ifEmpty { "chroma-true" }
+    }
 
     fun ensureFirebaseInitialized(context: Context): Boolean {
         if (isRobolectricHost()) return false
@@ -47,8 +48,9 @@ internal object PlayFirebaseEnv {
         }
     }
 
-    fun isFirebaseAuthReady(context: Context): Boolean =
-        configuredTenantId().isNotEmpty() && ensureFirebaseInitialized(context)
+    fun isFirebaseAuthReady(context: Context): Boolean {
+        return configuredTenantId().isNotEmpty() && ensureFirebaseInitialized(context)
+    }
 
     fun resolveWebClientId(context: Context): String {
         if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()) return BuildConfig.GOOGLE_WEB_CLIENT_ID.trim()

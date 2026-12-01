@@ -139,8 +139,9 @@ object ExportStudioEngine {
         }
     }
 
-    private fun sanitizeComment(raw: String): String =
-        raw.replace("*/", "* /").replace("\r", " ").replace("\n", " ").trim()
+    private fun sanitizeComment(raw: String): String {
+        return raw.replace("*/", "* /").replace("\r", " ").replace("\n", " ").trim()
+    }
 
     private fun uniqueToken(
         base: String,
