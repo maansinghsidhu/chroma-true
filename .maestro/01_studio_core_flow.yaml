@@ -1,68 +1,65 @@
 appId: io.appfactory.chromatruelab
 ---
-# Stage 2 E2E Core Studio -> Inspector -> Boards Flow (FOSS Debug Build)
+# Stage 2 E2E Core Studio -> Inspector -> Plans -> Boards Flow (FOSS Debug Build)
 - launchApp:
     clearState: true
 
 # App launches directly into Studio with no forced login or blocking paywall
 - assertVisible: "Studio"
-- assertVisible: "Optical Reference & Photo Bench"
+- assertVisible: "AUTO AWB"
+- assertVisible: "Loupe"
 
-# Select reference swatch and verify sampled HEX readout
-- scrollUntilVisible:
-    element: "RAL 6003 Olive"
-    direction: DOWN
-    centerElement: true
-- tapOn: "RAL 6003 Olive"
+# If no live camera is active, verify the offline optical reference swatch bench
+- runFlow:
+    when:
+      visible: "Optical Reference & Photo Bench"
+    commands:
+      - scrollUntilVisible:
+          element: "RAL 6003 Olive"
+          direction: DOWN
+      - tapOn: "RAL 6003 Olive"
+      - scrollUntilVisible:
+          element: ".*#424632.*"
+          direction: DOWN
+      - assertVisible: ".*#424632.*"
 
-- scrollUntilVisible:
-    element: ".*#424632.*"
-    direction: DOWN
-    centerElement: true
-- assertVisible: ".*#424632.*"
-
-# Open Inspector and verify CIELAB matches
+# Open Inspector and verify CIELAB ΔE2000 matches
 - scrollUntilVisible:
     element: "Inspect"
     direction: DOWN
-    centerElement: true
 - tapOn: "Inspect"
 - scrollUntilVisible:
     element: "Perceptual CIELAB ΔE2000 Matches"
     direction: DOWN
-    centerElement: true
 - assertVisible: "Perceptual CIELAB ΔE2000 Matches"
 
 # Return to Studio, test Pro Studio preview sheet navigation to Plans, then calibrate & save
 - tapOn: "Studio"
-- scrollUntilVisible:
-    element: "Surface AI"
-    direction: DOWN
-    centerElement: true
 - tapOn: "Surface AI"
 - scrollUntilVisible:
     element: "Preview Pro"
     direction: DOWN
-    centerElement: true
 - tapOn: "Preview Pro"
 - assertVisible: "ChromaTrue Pro Studio"
 - tapOn: "View Pro Plans"
 - assertVisible: "Free vs. Pro Studio"
 - back
+
+- tapOn: "Loupe"
 - scrollUntilVisible:
     element: "White Cal"
     direction: DOWN
-    centerElement: true
 - tapOn: "White Cal"
+- extendedWaitUntil:
+    notVisible: ".*calibrated.*"
+    timeout: 6000
 - scrollUntilVisible:
     element: "Save"
     direction: DOWN
-    centerElement: true
 - tapOn: "Save"
 
 - tapOn: "Boards"
 - scrollUntilVisible:
     element: "Saved Swatches \\(1\\)"
     direction: DOWN
-    centerElement: true
 - assertVisible: "Saved Swatches \\(1\\)"

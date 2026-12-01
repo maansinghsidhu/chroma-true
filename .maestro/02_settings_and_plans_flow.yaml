@@ -23,16 +23,12 @@ appId: io.appfactory.chromatruelab
 - assertVisible: "100% Open Source & Air-Gapped"
 - back
 
-# Open Privacy Policy bottom sheet and close it
+# Open Privacy Policy bottom sheet (skipPartiallyExpanded=true renders Close visible immediately) and close it
 - scrollUntilVisible:
     element: "Privacy Policy"
     direction: DOWN
     centerElement: true
 - tapOn: "Privacy Policy"
-- scrollUntilVisible:
-    element: "Close"
-    direction: DOWN
-    centerElement: true
 - assertVisible: "Close"
 - tapOn: "Close"
 
