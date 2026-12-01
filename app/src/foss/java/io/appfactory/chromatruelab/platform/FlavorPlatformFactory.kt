@@ -24,32 +24,24 @@ class FossLocalAccountRepository : AccountAuthRepository {
             providerLabel = "On-Device Storage Only",
         )
 
-    override suspend fun signInWithGoogle(activityContext: Context): Result<AccountState.SignedIn> {
-        return Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
-    }
+    override suspend fun signInWithGoogle(activityContext: Context): Result<AccountState.SignedIn> = disabled()
 
     override suspend fun signInWithEmail(
         email: String,
         password: String,
-    ): Result<AccountState.SignedIn> = Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
+    ): Result<AccountState.SignedIn> = disabled()
 
     override suspend fun createAccountWithEmail(
         displayName: String,
         email: String,
         password: String,
-    ): Result<AccountState.SignedIn> = Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
+    ): Result<AccountState.SignedIn> = disabled()
 
-    override suspend fun sendPasswordReset(email: String): Result<Unit> {
-        return Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
-    }
+    override suspend fun sendPasswordReset(email: String): Result<Unit> = disabled()
 
-    override suspend fun reauthenticateWithGoogle(activityContext: Context): Result<Unit> {
-        return Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
-    }
+    override suspend fun reauthenticateWithGoogle(activityContext: Context): Result<Unit> = disabled()
 
-    override suspend fun reauthenticateWithEmail(password: String): Result<Unit> {
-        return Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
-    }
+    override suspend fun reauthenticateWithEmail(password: String): Result<Unit> = disabled()
 
     override suspend fun signOut() {
         _accountState.value = AccountState.SignedOut
@@ -61,6 +53,8 @@ class FossLocalAccountRepository : AccountAuthRepository {
         _accountState.value = AccountState.SignedOut
         return DeleteAccountResult.Success
     }
+
+    private fun <T> disabled(): Result<T> = Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
 
     private companion object {
         const val FOSS_DISABLED_MSG = "Cloud accounts are unavailable in the offline FOSS edition."
@@ -81,16 +75,13 @@ class FossNoOpCloudSyncRepository : CloudSyncRepository {
     override val syncState: StateFlow<CloudSyncState> = _syncState.asStateFlow()
 
     override suspend fun syncNow(uid: String): Result<CloudSyncState> {
-        return Result.failure(UnsupportedOperationException(FOSS_SYNC_DISABLED_MSG))
+        val error = UnsupportedOperationException("Cloud sync is unavailable in the offline FOSS edition.")
+        return Result.failure(error)
     }
 
     override suspend fun deleteUserCloudData(uid: String): Result<Unit> = Result.success(Unit)
 
     override suspend fun resetLocalSyncMetadata() = Unit
-
-    private companion object {
-        const val FOSS_SYNC_DISABLED_MSG = "Cloud sync is unavailable in the offline FOSS edition."
-    }
 }
 
 /**
@@ -127,6 +118,7 @@ object FlavorPlatformFactory {
     ): CloudSyncRepository = FossNoOpCloudSyncRepository()
 
     fun createTelemetryHook(@Suppress("UNUSED_PARAMETER") context: Context): AppTelemetryHook {
-        return FossNoOpTelemetryHook()
+        val noOp: AppTelemetryHook = FossNoOpTelemetryHook()
+        return noOp
     }
 }

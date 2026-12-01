@@ -140,7 +140,8 @@ object ExportStudioEngine {
     }
 
     private fun sanitizeComment(raw: String): String {
-        return raw.replace("*/", "* /").replace("\r", " ").replace("\n", " ").trim()
+        val noClose = raw.replace("*/", "* /")
+        return noClose.replace("\r", " ").replace("\n", " ").trim()
     }
 
     private fun uniqueToken(

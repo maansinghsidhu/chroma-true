@@ -35,7 +35,8 @@ internal object PlayFirebaseEnv {
     fun configuredTenantId(): String = BuildConfig.FIREBASE_TENANT_ID.trim()
 
     fun configuredFirestoreDbId(): String {
-        return BuildConfig.FIRESTORE_DATABASE_ID.trim().ifEmpty { "chroma-true" }
+        val configured = BuildConfig.FIRESTORE_DATABASE_ID.trim()
+        return configured.ifEmpty { "chroma-true" }
     }
 
     fun ensureFirebaseInitialized(context: Context): Boolean {
@@ -49,7 +50,8 @@ internal object PlayFirebaseEnv {
     }
 
     fun isFirebaseAuthReady(context: Context): Boolean {
-        return configuredTenantId().isNotEmpty() && ensureFirebaseInitialized(context)
+        val hasTenant = configuredTenantId().isNotEmpty()
+        return hasTenant && ensureFirebaseInitialized(context)
     }
 
     fun resolveWebClientId(context: Context): String {
