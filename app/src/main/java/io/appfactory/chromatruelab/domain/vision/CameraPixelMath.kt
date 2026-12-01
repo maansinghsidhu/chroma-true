@@ -146,10 +146,19 @@ object CameraPixelMath {
         uvRowStride: Int,
         uvPixelStride: Int,
         rotationDegrees: Int,
+        viewWidth: Int = 0,
+        viewHeight: Int = 0,
     ): List<Int> {
         val offsets = listOf(0.41f, 0.46f, 0.51f, 0.58f)
         return offsets.map { frac ->
-            val (nx, ny) = mapDisplayNormToSensor(frac, 0.5f, rotationDegrees)
+            val (cropX, cropY) =
+                compensateFillCenterCrop(
+                    normPoint = frac to 0.5f,
+                    viewSize = viewWidth to viewHeight,
+                    imageSize = width to height,
+                    rotationDegrees = rotationDegrees,
+                )
+            val (nx, ny) = mapDisplayNormToSensor(cropX, cropY, rotationDegrees)
             sampleYuvAperture(
                 yBytes = yBytes,
                 uBytes = uBytes,

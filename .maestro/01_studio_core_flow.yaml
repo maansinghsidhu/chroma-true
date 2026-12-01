@@ -1,0 +1,68 @@
+appId: io.appfactory.chromatruelab
+---
+# Stage 2 E2E Core Studio -> Inspector -> Plans -> Boards Flow (FOSS Debug Build)
+- launchApp:
+    clearState: true
+
+# App launches directly into Studio with no forced login or blocking paywall
+- assertVisible: "Studio"
+- assertVisible: "AUTO AWB"
+- assertVisible: "Loupe"
+
+# If no live camera is active, verify the offline optical reference swatch bench
+- runFlow:
+    when:
+      visible: "Optical Reference & Photo Bench"
+    commands:
+      - scrollUntilVisible:
+          element: "RAL 6003 Olive"
+          direction: DOWN
+      - tapOn: "RAL 6003 Olive"
+      - scrollUntilVisible:
+          element: ".*#424632.*"
+          direction: DOWN
+      - assertVisible: ".*#424632.*"
+
+# Open Inspector and verify CIELAB ΔE2000 matches
+- scrollUntilVisible:
+    element: "Inspect"
+    direction: DOWN
+- tapOn: "Inspect"
+- scrollUntilVisible:
+    element: "Perceptual CIELAB ΔE2000 Matches"
+    direction: DOWN
+- assertVisible: "Perceptual CIELAB ΔE2000 Matches"
+
+# Return to Studio, test Pro Studio preview sheet navigation to Plans, then calibrate & save
+- tapOn: "Studio"
+- tapOn: "Surface AI"
+- scrollUntilVisible:
+    element: "Preview Pro"
+    direction: DOWN
+- tapOn: "Preview Pro"
+- assertVisible: "ChromaTrue Pro Studio"
+- tapOn: "View Pro Plans"
+- assertVisible: "Free vs. Pro Studio"
+- back
+
+- tapOn: "Loupe"
+- scrollUntilVisible:
+    element: "White Cal"
+    direction: DOWN
+- tapOn: "White Cal"
+- extendedWaitUntil:
+    visible: "D65 CAL.*"
+    timeout: 6000
+- extendedWaitUntil:
+    notVisible: "White-paper calibrated.*"
+    timeout: 6000
+- scrollUntilVisible:
+    element: "Save"
+    direction: DOWN
+- tapOn: "Save"
+
+- tapOn: "Boards"
+- scrollUntilVisible:
+    element: "Saved Swatches \\(1\\)"
+    direction: DOWN
+- assertVisible: "Saved Swatches \\(1\\)"

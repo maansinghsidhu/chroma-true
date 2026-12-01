@@ -150,7 +150,13 @@ private fun CalibrationPill(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Icon(Icons.Outlined.WbSunny, contentDescription = null, modifier = Modifier.size(16.dp), tint = tint)
-            Text(label, style = ChromaTabularMetricStyle, color = textColor, maxLines = 1)
+            Text(
+                text = label,
+                style = ChromaTabularMetricStyle,
+                color = textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -170,26 +176,20 @@ private fun TelemetryActionIcons(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
-            modifier =
-            Modifier
-                .widthIn(min = 48.dp)
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .clickable {
+        ApertureCycleButton(
+            aperture = state.aperture,
+            onClick = {
+                if (state.hapticsEnabled) {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onAction(StudioAction.CYCLE_APERTURE)
-                }.semantics { contentDescription = "Sample aperture ${state.aperture.description}" },
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Text(state.aperture.label, style = ChromaTabularMetricStyle.copy(fontWeight = FontWeight.Bold))
-            }
-        }
+                }
+                onAction(StudioAction.CYCLE_APERTURE)
+            },
+        )
         IconButton(
             onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                if (state.hapticsEnabled) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
                 onAction(StudioAction.TOGGLE_AUTO_TTS)
             },
             modifier = Modifier.size(48.dp),
@@ -204,7 +204,9 @@ private fun TelemetryActionIcons(
         }
         IconButton(
             onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                if (state.hapticsEnabled) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
                 onAction(StudioAction.TOGGLE_FROZEN)
             },
             modifier = Modifier.size(48.dp),
@@ -239,6 +241,33 @@ private fun TelemetryActionIcons(
 }
 
 @Composable
+private fun ApertureCycleButton(
+    aperture: io.appfactory.chromatruelab.domain.model.ApertureSize,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier =
+        Modifier
+            .widthIn(min = 48.dp)
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "Sample aperture ${aperture.description}" },
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = aperture.label,
+                style = ChromaTabularMetricStyle.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
 fun ReticleAndVisionControls(
     state: StudioUiState,
     onSelectReticle: (ReticleMode) -> Unit,
@@ -257,7 +286,9 @@ fun ReticleAndVisionControls(
                 FilterChip(
                     selected = state.reticleMode == mode,
                     onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (state.hapticsEnabled) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
                         onSelectReticle(mode)
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
@@ -266,7 +297,7 @@ fun ReticleAndVisionControls(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(mode.label)
+                            Text(mode.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (mode == ReticleMode.SURFACE) {
                                 ProInstrumentBadge(isProActive = state.tier == AppTier.PRO)
                             }
@@ -284,23 +315,33 @@ fun ReticleAndVisionControls(
                 FilterChip(
                     selected = state.daltonizationMode == mode,
                     onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (state.hapticsEnabled) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
                         onSelectDaltonization(mode)
                     },
                     modifier =
                     Modifier.heightIn(min = 48.dp).semantics { contentDescription = mode.title },
-                    label = { Text("${mode.glyph} ${mode.shortCode}") },
+                    label = {
+                        Text(
+                            "${mode.glyph} ${mode.shortCode}",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                 )
             }
             if (state.daltonizationMode != DaltonizationMode.NONE) {
                 FilterChip(
                     selected = state.filterIntent == VisionFilterIntent.SIMULATE,
                     onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (state.hapticsEnabled) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
                         onToggleIntent()
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
-                    label = { Text(state.filterIntent.label) },
+                    label = { Text(state.filterIntent.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 )
             }
         }
@@ -342,7 +383,7 @@ fun SpecimenReadoutCard(
                     )
                 ReticleMode.LOUPE -> Unit
             }
-            SpecimenActionsRow(onAction = onAction, onOpenInspector = onOpenInspector)
+            SpecimenActionsRow(state = state, onAction = onAction, onOpenInspector = onOpenInspector)
         }
     }
 }
@@ -435,6 +476,7 @@ private fun SpecimenMetricsBlock(sample: SampledColorInfo) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SpecimenActionsRow(
+    state: StudioUiState,
     onAction: (StudioAction) -> Unit,
     onOpenInspector: () -> Unit,
 ) {
@@ -447,7 +489,9 @@ private fun SpecimenActionsRow(
     ) {
         OutlinedButton(
             onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                if (state.hapticsEnabled) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
                 onAction(StudioAction.CALIBRATE_WHITE_PAPER)
             },
             contentPadding = compactPadding,
@@ -455,11 +499,13 @@ private fun SpecimenActionsRow(
         ) {
             Icon(Icons.Outlined.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("White Cal", maxLines = 2)
+            Text("White Cal", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         FilledTonalButton(
             onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                if (state.hapticsEnabled) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
                 onAction(StudioAction.SAVE_SWATCH)
             },
             contentPadding = compactPadding,
@@ -467,7 +513,7 @@ private fun SpecimenActionsRow(
         ) {
             Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Save", maxLines = 2)
+            Text("Save", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Button(
             onClick = onOpenInspector,
@@ -476,11 +522,12 @@ private fun SpecimenActionsRow(
         ) {
             Icon(Icons.Outlined.Science, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Inspect", maxLines = 2)
+            Text("Inspect", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ResistorDecodeStrip(result: ResistorDecodedResult?) {
     Surface(
@@ -497,21 +544,29 @@ private fun ResistorDecodeStrip(result: ResistorDecodedResult?) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
                         text = "${result.formattedOhms}  ${result.toleranceText}",
                         style = ChromaTabularMetricStyle.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.primary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.CenterVertically),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    ) {
                         result.bands.forEachIndexed { idx, b ->
                             Column(
                                 modifier =
-                                Modifier.semantics { contentDescription = "Band ${idx + 1}: ${b.label}" },
+                                Modifier.semantics(mergeDescendants = true) {
+                                    contentDescription = "Band ${idx + 1}: ${b.label}"
+                                },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Box(
@@ -526,6 +581,7 @@ private fun ResistorDecodeStrip(result: ResistorDecodedResult?) {
                                     text = b.label.take(3).uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
                                 )
                             }
                         }
@@ -535,6 +591,8 @@ private fun ResistorDecodeStrip(result: ResistorDecodedResult?) {
                     text = result.wirePairLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -606,14 +664,18 @@ private fun SurfacePaletteResultStrip(extraction: SurfaceExtractionResult) {
         SurfaceMaskPreviewThumbnail(extraction = extraction)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = extraction.engineUsed,
+                text = "On-Device Surface AI",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = "Glare/Shadow Rejected: ${(extraction.rejectedOutlierFraction * 100).toInt()}%",
                 style = ChromaTabularMetricStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -733,44 +795,68 @@ fun OpticalBenchFallbackStage(
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Optical Reference & Photo Bench", style = MaterialTheme.typography.titleMedium)
             Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!hasCameraPermission) {
-                    Button(onClick = onRequestCamera, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        Icon(Icons.Outlined.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Enable Camera")
-                    }
-                }
-                OutlinedButton(onClick = onPickPhoto, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Inspect Photo")
-                }
-            }
             FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                referenceSwatches.forEach { (label, argb) ->
-                    Surface(
-                        modifier =
-                        Modifier
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { onSelectSampleArgb(argb) },
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            SwatchChipSquare(argb = argb, sizeDp = 24)
-                            Text(label, style = MaterialTheme.typography.bodySmall)
-                        }
+                if (!hasCameraPermission) {
+                    Button(onClick = onRequestCamera, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Icon(Icons.Outlined.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Enable Camera", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                }
+                OutlinedButton(onClick = onPickPhoto, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Inspect Photo", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            OpticalReferenceSwatchesFlow(
+                referenceSwatches = referenceSwatches,
+                onSelectSampleArgb = onSelectSampleArgb,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OpticalReferenceSwatchesFlow(
+    referenceSwatches: List<Pair<String, Int>>,
+    onSelectSampleArgb: (Int) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        referenceSwatches.forEach { (label, argb) ->
+            Surface(
+                modifier =
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onSelectSampleArgb(argb) }
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "Sample reference color $label"
+                    },
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SwatchChipSquare(argb = argb, sizeDp = 24)
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

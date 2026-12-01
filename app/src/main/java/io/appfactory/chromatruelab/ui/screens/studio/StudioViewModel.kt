@@ -57,6 +57,7 @@ data class StudioUiState(
     val isFrozen: Boolean = false,
     val isTtsAutoSpeak: Boolean = false,
     val ttsSpeechRate: Float = 1.0f,
+    val hapticsEnabled: Boolean = true,
     val calibration: WhiteBalanceCalibration = WhiteBalanceCalibration(),
     val tapNormX: Float = 0.5f,
     val tapNormY: Float = 0.5f,
@@ -201,6 +202,7 @@ class StudioViewModel(
                         filterIntent = settings.visionFilterIntent,
                         isTtsAutoSpeak = settings.ttsAutoSpeak,
                         ttsSpeechRate = settings.ttsSpeechRate,
+                        hapticsEnabled = settings.hapticsEnabled,
                         calibration = settings.calibration,
                     )
                 }
@@ -252,13 +254,16 @@ class StudioViewModel(
                     bands.map { b -> ChromaticAdaptation.applyWhiteBalance(b, state.calibration) },
                 )
             }
-        container.activeColorSession.updateSample(analyzed)
         val nowMs = System.currentTimeMillis()
+        container.activeColorSession.updateSample(analyzed, nowMs)
         if (nowMs - lastSavedSampleTimeMs >= 500L) {
             lastSavedSampleTimeMs = nowMs
             viewModelScope.launch(Dispatchers.Main) {
-                savedStateHandle[KEY_RAW_ARGB] = rawArgb
-                savedStateHandle[KEY_SAMPLE_EPOCH_MS] = nowMs
+                val current = _uiState.value
+                if (current.loadedPhotoBitmap == null && !current.isFrozen) {
+                    savedStateHandle[KEY_RAW_ARGB] = rawArgb
+                    savedStateHandle[KEY_SAMPLE_EPOCH_MS] = nowMs
+                }
             }
         }
         _uiState.update { it.copy(sampledColor = analyzed, resistorResult = decodedResistor ?: it.resistorResult) }
@@ -408,11 +413,15 @@ class StudioViewModel(
                         container.activeColorSession.updateSurfaceExtraction(result)
                         savedStateHandle[KEY_RAW_ARGB] = result.trueSurfaceColor.rawArgb
                         savedStateHandle[KEY_SAMPLE_EPOCH_MS] = container.activeColorSession.currentEpochMs()
-                        _uiState.update {
-                            it.copy(
+                        _uiState.update { current ->
+                            // Freeze live camera frame analysis after isolating a surface so the next
+                            // YUV frame does not overwrite the segmented surface specimen.
+                            val freezeLiveFrame = current.loadedPhotoBitmap == null
+                            current.copy(
+                                isFrozen = current.isFrozen || freezeLiveFrame,
                                 sampledColor = result.trueSurfaceColor,
                                 surfaceExtraction = result,
-                                statusMessage = "Surface isolated (${result.engineUsed})",
+                                statusMessage = "Surface isolated cleanly",
                             )
                         }
                     }

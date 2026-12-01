@@ -110,6 +110,12 @@ enum class ReticleMode(val label: String) {
     RESISTOR("Resistor & Wire"),
 }
 
+enum class AppThemeMode(val label: String) {
+    SYSTEM("System"),
+    LIGHT("Light"),
+    DARK("Dark"),
+}
+
 /**
  * Chromatic adaptation white-point calibration derived from a white-paper reference tap.
  * Multipliers convert sensor linear RGB toward D65 neutral balance via von Kries / Bradford transform.

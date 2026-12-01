@@ -21,8 +21,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
@@ -45,9 +48,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.appfactory.chromatruelab.data.local.ProjectBoardEntity
@@ -55,7 +58,7 @@ import io.appfactory.chromatruelab.data.local.SwatchEntity
 import io.appfactory.chromatruelab.domain.model.MatchGrade
 import io.appfactory.chromatruelab.platform.AccountState
 import io.appfactory.chromatruelab.platform.AppTier
-import io.appfactory.chromatruelab.platform.DistributionInfo
+import io.appfactory.chromatruelab.platform.CloudSyncStatus
 import io.appfactory.chromatruelab.ui.components.DeltaEBadge
 import io.appfactory.chromatruelab.ui.components.ProInstrumentBadge
 import io.appfactory.chromatruelab.ui.components.ProPreviewBottomSheet
@@ -67,6 +70,9 @@ fun BoardsScreen(
     viewModel: BoardsViewModel,
     snackbarHostState: SnackbarHostState,
     onInspectSwatch: () -> Unit,
+    onNavigateToStudio: () -> Unit = {},
+    onNavigateToAuth: () -> Unit = {},
+    onNavigateToPlans: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -83,14 +89,18 @@ fun BoardsScreen(
         state = state,
         viewModel = viewModel,
         onInspectSwatch = onInspectSwatch,
+        onNavigateToStudio = onNavigateToStudio,
+        onNavigateToAuth = onNavigateToAuth,
         modifier = modifier,
     )
 
     state.showProSheetFor?.let { title ->
         ProPreviewBottomSheet(
             featureTitle = title,
-            isBillingLive = state.isBillingLive,
-            onUnlockProPreview = { viewModel.updateSheetOrStatus(unlockPro = true) },
+            onViewPlans = {
+                viewModel.updateSheetOrStatus(proTitle = null)
+                onNavigateToPlans()
+            },
             onDismiss = { viewModel.updateSheetOrStatus(proTitle = null) },
         )
     }
@@ -101,9 +111,10 @@ private fun BoardsListContent(
     state: BoardsUiState,
     viewModel: BoardsViewModel,
     onInspectSwatch: () -> Unit,
+    onNavigateToStudio: () -> Unit,
+    onNavigateToAuth: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     LazyColumn(
         modifier = modifier.fillMaxSize().imePadding().padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -120,9 +131,9 @@ private fun BoardsListContent(
         }
         item {
             SwatchBackupSyncCard(
-                accountState = state.accountState,
-                isLiveFirebase = state.authCapabilities.isLiveFirebaseConfigured,
-                onToggleAuth = { viewModel.toggleAccountSignIn(context) },
+                state = state,
+                onNavigateToAuth = onNavigateToAuth,
+                onSyncNow = viewModel::syncCloudNow,
             )
         }
         item {
@@ -150,7 +161,12 @@ private fun BoardsListContent(
         }
         item { Text("Saved Swatches (${state.swatches.size})", style = MaterialTheme.typography.titleMedium) }
         if (state.swatches.isEmpty()) {
-            item { EmptySwatchesCard(searchQuery = state.searchQuery) }
+            item {
+                EmptySwatchesCard(
+                    searchQuery = state.searchQuery,
+                    onNavigateToStudio = onNavigateToStudio,
+                )
+            }
         } else {
             items(state.swatches, key = { "swatch_${it.id}" }) { swatch ->
                 SavedSwatchRow(
@@ -167,11 +183,12 @@ private fun BoardsListContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SwatchBackupSyncCard(
-    accountState: AccountState,
-    isLiveFirebase: Boolean,
-    onToggleAuth: () -> Unit,
+    state: BoardsUiState,
+    onNavigateToAuth: () -> Unit,
+    onSyncNow: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -179,34 +196,72 @@ private fun SwatchBackupSyncCard(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(Icons.Outlined.CloudSync, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Swatch Backup & Sync", style = MaterialTheme.typography.titleSmall)
-                val subtitle =
-                    when (accountState) {
-                        AccountState.SignedOut ->
-                            if (DistributionInfo.IS_FOSS) {
-                                "Offline local Room vault (FOSS)"
-                            } else if (isLiveFirebase) {
-                                "Optional Google Sign-In ready"
-                            } else {
-                                "Local OAuth Preview ready (offline)"
-                            }
-                        is AccountState.SignedIn -> "${accountState.displayName} · ${accountState.provider.label}"
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f, fill = false),
+            ) {
+                val leadIcon =
+                    if (state.authCapabilities.isSignInSupported) {
+                        Icons.Outlined.CloudSync
+                    } else {
+                        Icons.Outlined.FolderOpen
                     }
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Icon(leadIcon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val title =
+                        if (state.authCapabilities.isSignInSupported) {
+                            "Cloud Swatch Backup"
+                        } else {
+                            "On-Device Room Vault"
+                        }
+                    val subtitle =
+                        when {
+                            !state.authCapabilities.isSignInSupported ->
+                                "${state.swatches.size} swatches · ${state.boards.size} boards stored locally"
+                            state.accountState is AccountState.SignedIn ->
+                                "${state.accountState.displayName} · ${state.syncState.status.label}"
+                            else -> "Optional cloud sync across your devices"
+                        }
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            OutlinedButton(onClick = onToggleAuth, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(if (accountState is AccountState.SignedIn) "Sign Out" else "Connect")
+            if (state.authCapabilities.isSignInSupported) {
+                val signedIn = state.accountState is AccountState.SignedIn
+                val isSyncing = state.syncState.status == CloudSyncStatus.SYNCING
+                OutlinedButton(
+                    onClick = if (signedIn) onSyncNow else onNavigateToAuth,
+                    enabled = !isSyncing,
+                    modifier = Modifier.align(Alignment.CenterVertically).heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        text =
+                        when {
+                            !signedIn -> "Sign In"
+                            isSyncing -> "Syncing..."
+                            else -> "Sync Now"
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -243,7 +298,7 @@ private fun CreateBoardCard(onCreate: (String) -> Unit) {
                     modifier = Modifier.heightIn(min = 52.dp),
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null)
-                    Text("Create")
+                    Text("Create", maxLines = 1)
                 }
             }
         }
@@ -251,26 +306,57 @@ private fun CreateBoardCard(onCreate: (String) -> Unit) {
 }
 
 @Composable
-private fun EmptySwatchesCard(searchQuery: String) {
+private fun EmptySwatchesCard(
+    searchQuery: String,
+    onNavigateToStudio: () -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        val message =
-            if (searchQuery.isNotBlank()) {
-                "No saved swatches match \"${searchQuery.trim()}\"."
-            } else {
-                "No saved swatches yet. Sample any color in Studio and tap Save, " +
-                    "then pin up to 4 swatches to your ChromaTrue Home Widget."
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Palette,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
+                Text(
+                    text = if (searchQuery.isNotBlank()) "No Matching Swatches" else "Your Swatch Vault Is Empty",
+                    style = MaterialTheme.typography.titleSmall,
+                )
             }
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(16.dp),
-        )
+            val message =
+                if (searchQuery.isNotBlank()) {
+                    "No saved swatches match \"${searchQuery.trim()}\". Try another HEX code, paint name, or RAL."
+                } else {
+                    "Sample any color in Studio and tap Save, then pin up to 4 swatches to your Home Widget."
+                }
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (searchQuery.isBlank()) {
+                FilledTonalButton(
+                    onClick = onNavigateToStudio,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Icon(Icons.Outlined.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Open Live Studio", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
     }
 }
 
@@ -293,7 +379,13 @@ private fun ExportStudioCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Studio Board Export", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "Studio Board Export",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 ProInstrumentBadge(isProActive = tier == AppTier.PRO)
             }
             if (tier == AppTier.FREE) {
@@ -305,7 +397,7 @@ private fun ExportStudioCard(
                 FilledTonalButton(onClick = onPreviewPro, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Preview Pro Export Studio")
+                    Text("Preview Pro Export Studio", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             } else {
                 FlowRow(
@@ -316,7 +408,7 @@ private fun ExportStudioCard(
                         OutlinedButton(onClick = { onExport(fmt) }, modifier = Modifier.heightIn(min = 48.dp)) {
                             Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(fmt.label)
+                            Text(fmt.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -333,6 +425,11 @@ private fun BoardCard(
     onExportSvg: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val previewColors =
+        board.paletteHexesCsv
+            .split(",")
+            .mapNotNull { hex -> parseOpaqueHexArgb(hex) }
+            .take(5)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -346,15 +443,27 @@ private fun BoardCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(board.name, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = board.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Text(
                         text = board.description,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete board ${board.name}")
+                }
+            }
+            if (previewColors.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    previewColors.forEach { argb -> SwatchChipSquare(argb = argb, sizeDp = 22) }
                 }
             }
             FlowRow(
@@ -367,17 +476,23 @@ private fun BoardCard(
                     Modifier.heightIn(min = 48.dp).semantics {
                         contentDescription = "Export ${board.name} as SVG"
                     },
-                ) { Text("SVG") }
+                ) { Text("SVG", maxLines = 1) }
                 FilledTonalButton(
                     onClick = onExportPdf,
                     modifier =
                     Modifier.heightIn(min = 48.dp).semantics {
                         contentDescription = "Export ${board.name} as PDF"
                     },
-                ) { Text("PDF") }
+                ) { Text("PDF", maxLines = 1) }
             }
         }
     }
+}
+
+private fun parseOpaqueHexArgb(rawHex: String): Int? {
+    val clean = rawHex.trim().removePrefix("#")
+    val rgb = if (clean.length == 6) clean.toIntOrNull(16) else null
+    return rgb?.or(0xFF shl 24)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -401,12 +516,21 @@ private fun SavedSwatchRow(
         ) {
             SwatchChipSquare(argb = swatch.calibratedArgb, sizeDp = 44)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(swatch.label, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    text = swatch.label,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(swatch.hex, style = ChromaTabularMetricStyle, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        text = swatch.hex,
+                        style = ChromaTabularMetricStyle,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                     if (swatch.ralCode.isNotBlank()) {
                         DeltaEBadge(deltaE = swatch.deltaE, grade = MatchGrade.fromDeltaE(swatch.deltaE))
                     }

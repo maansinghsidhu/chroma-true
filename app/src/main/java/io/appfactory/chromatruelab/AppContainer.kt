@@ -11,6 +11,7 @@ import io.appfactory.chromatruelab.domain.vision.SurfaceSegmenter
 import io.appfactory.chromatruelab.platform.AccessibilityTtsSpeaker
 import io.appfactory.chromatruelab.platform.AccountAuthRepository
 import io.appfactory.chromatruelab.platform.AppTelemetryHook
+import io.appfactory.chromatruelab.platform.CloudSyncRepository
 import io.appfactory.chromatruelab.platform.EntitlementRepository
 import io.appfactory.chromatruelab.platform.FlavorPlatformFactory
 import io.appfactory.chromatruelab.platform.LocalPreviewEntitlementRepository
@@ -37,6 +38,14 @@ class AppContainer(context: Context) {
     }
     val accountAuthRepository: AccountAuthRepository by lazy {
         FlavorPlatformFactory.createAuthRepository(appContext, telemetryHook)
+    }
+    val cloudSyncRepository: CloudSyncRepository by lazy {
+        FlavorPlatformFactory.createCloudSyncRepository(
+            context = appContext,
+            swatchDao = swatchDao,
+            preferencesRepository = preferencesRepository,
+            telemetryHook = telemetryHook,
+        )
     }
 
     @Volatile

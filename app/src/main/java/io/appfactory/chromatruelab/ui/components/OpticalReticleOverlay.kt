@@ -39,6 +39,10 @@ fun OpticalReticleOverlay(
     tapNormY: Float,
     resistorBands: List<ResistorBandColor>,
     modifier: Modifier = Modifier,
+    resistorSpanLeftNorm: Float = 0.33f,
+    resistorSpanWidthNorm: Float = 0.34f,
+    resistorCenterYNorm: Float = 0.5f,
+    resistorBandFracs: List<Float> = listOf(0.41f, 0.46f, 0.51f, 0.58f),
 ) {
     val liveColor by animateColorAsState(
         targetValue = Color(sampledArgb),
@@ -61,7 +65,14 @@ fun OpticalReticleOverlay(
         when (mode) {
             ReticleMode.LOUPE -> drawLoupeReticle(cx, cy, aperture, liveColor, matchColor)
             ReticleMode.SURFACE -> drawSurfaceReticle(cx, cy, liveColor, surfaceRingColor)
-            ReticleMode.RESISTOR -> drawResistorReticle(resistorBands)
+            ReticleMode.RESISTOR ->
+                drawResistorReticle(
+                    resistorBands = resistorBands,
+                    spanLeftNorm = resistorSpanLeftNorm,
+                    spanWidthNorm = resistorSpanWidthNorm,
+                    centerYNorm = resistorCenterYNorm,
+                    bandFracs = resistorBandFracs,
+                )
         }
     }
 }
@@ -156,11 +167,18 @@ private fun DrawScope.drawSurfaceReticle(
     drawCircle(color = liveColor, radius = 7.dp.toPx(), center = Offset(cx, cy))
 }
 
-private fun DrawScope.drawResistorReticle(resistorBands: List<ResistorBandColor>) {
-    val stripW = size.width * 0.34f
+private fun DrawScope.drawResistorReticle(
+    resistorBands: List<ResistorBandColor>,
+    spanLeftNorm: Float,
+    spanWidthNorm: Float,
+    centerYNorm: Float,
+    bandFracs: List<Float>,
+) {
+    val stripW = size.width * spanWidthNorm
     val stripH = 54.dp.toPx()
-    val left = size.width * 0.33f
-    val top = size.height * 0.5f - stripH / 2f
+    val left = size.width * spanLeftNorm
+    val centerY = size.height * centerYNorm
+    val top = centerY - stripH / 2f
     drawRect(
         color = Color.Black.copy(alpha = 0.55f),
         topLeft = Offset(left - 6.dp.toPx(), top - 6.dp.toPx()),
@@ -173,10 +191,8 @@ private fun DrawScope.drawResistorReticle(resistorBands: List<ResistorBandColor>
         size = Size(stripW, stripH),
         style = Stroke(width = 1.5.dp.toPx()),
     )
-    val bandFracs = listOf(0.41f, 0.46f, 0.51f, 0.58f)
     bandFracs.forEachIndexed { idx, frac ->
         val bx = size.width * frac
-        val by = size.height * 0.5f
         drawLine(
             color = Color.White.copy(alpha = 0.85f),
             start = Offset(bx, top),
@@ -189,7 +205,7 @@ private fun DrawScope.drawResistorReticle(resistorBands: List<ResistorBandColor>
         drawCircle(
             color = Color.White,
             radius = 3.dp.toPx(),
-            center = Offset(bx, by),
+            center = Offset(bx, centerY),
             style = Stroke(width = 1.2.dp.toPx()),
         )
     }

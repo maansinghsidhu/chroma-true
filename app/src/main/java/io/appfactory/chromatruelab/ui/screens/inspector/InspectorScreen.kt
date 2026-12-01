@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.appfactory.chromatruelab.data.local.MultiLightComparisonEntity
@@ -73,6 +77,7 @@ fun InspectorScreen(
     viewModel: InspectorViewModel,
     isWideLayout: Boolean,
     snackbarHostState: SnackbarHostState,
+    onNavigateToPlans: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -120,8 +125,10 @@ fun InspectorScreen(
     state.showProSheetFor?.let { title ->
         ProPreviewBottomSheet(
             featureTitle = title,
-            isBillingLive = state.isBillingLive,
-            onUnlockProPreview = viewModel::unlockProPreview,
+            onViewPlans = {
+                viewModel.setProSheet(null)
+                onNavigateToPlans()
+            },
             onDismiss = { viewModel.setProSheet(null) },
         )
     }
@@ -159,9 +166,9 @@ private fun ActiveSpecimenHeroCard(state: InspectorUiState) {
                     )
                 }
             }
-            ChannelMeterRow("■", "Red", "${s.red}", s.red / 255f, Color(0xFFD94848))
-            ChannelMeterRow("▲", "Green", "${s.green}", s.green / 255f, Color(0xFF22A06B))
-            ChannelMeterRow("●", "Blue", "${s.blue}", s.blue / 255f, Color(0xFF2E6CF6))
+            ChannelMeterRow("■", "Red", "${s.red}", s.red / 255f, Color(0xFFC81E1E))
+            ChannelMeterRow("▲", "Green", "${s.green}", s.green / 255f, Color(0xFF15803D))
+            ChannelMeterRow("●", "Blue", "${s.blue}", s.blue / 255f, Color(0xFF1D4ED8))
             ChannelMeterRow(
                 "◈",
                 "CIELAB L* Lightness",
@@ -217,6 +224,7 @@ private fun CatalogMatchesSection(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CatalogMatchRow(match: ColorMatchResult) {
     Row(
@@ -230,15 +238,32 @@ private fun CatalogMatchRow(match: ColorMatchResult) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SwatchChipSquare(argb = match.entry.argb, sizeDp = 38)
-        Column(modifier = Modifier.weight(1f)) {
-            Text("${match.entry.code} · ${match.entry.name}", style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = "${match.entry.source.label} (${match.entry.familyTag})",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Column(modifier = Modifier.padding(end = 8.dp)) {
+                Text(
+                    text = "${match.entry.code} · ${match.entry.name}",
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${match.entry.source.label} (${match.entry.familyTag})",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            DeltaEBadge(
+                deltaE = match.deltaE2000,
+                grade = match.grade,
+                modifier = Modifier.align(Alignment.CenterVertically),
             )
         }
-        DeltaEBadge(deltaE = match.deltaE2000, grade = match.grade)
     }
 }
 
@@ -311,7 +336,7 @@ private fun MultiLightProBody(
         LightEndpointTile("Light B (Indoor)", state.lightB, Modifier.weight(1f))
     }
     state.liveShiftDeltaE?.let { de ->
-        MultiLightShiftBanner(deltaE = de)
+        MultiLightShiftBanner(deltaE = de, threshold = state.deltaEAlertThreshold)
         OutlinedTextField(
             value = pairTitle,
             onValueChange = { pairTitle = it },
@@ -334,28 +359,42 @@ private fun MultiLightProBody(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MultiLightShiftBanner(deltaE: Double) {
-    Row(
+private fun MultiLightShiftBanner(
+    deltaE: Double,
+    threshold: Double,
+) {
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         DeltaEBadge(deltaE = deltaE, grade = MatchGrade.fromDeltaE(deltaE))
-        if (deltaE >= 3.5) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (deltaE >= threshold) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.align(Alignment.CenterVertically),
+            ) {
                 Icon(
                     Icons.Outlined.WarningAmber,
                     contentDescription = "High color shift warning",
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(18.dp),
                 )
-                Text("Visible light shift", style = MaterialTheme.typography.labelSmall)
+                Text(
+                    text = "Visible light shift (>= ${"%.1f".format(threshold)} ΔE)",
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SavedComparisonRow(
     pair: MultiLightComparisonEntity,
@@ -373,15 +412,32 @@ private fun SavedComparisonRow(
     ) {
         SwatchChipSquare(pair.lightAArgb, sizeDp = 28)
         SwatchChipSquare(pair.lightBArgb, sizeDp = 28)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(pair.title, style = MaterialTheme.typography.labelLarge)
-            Text(
-                text = "${pair.lightALabel} vs ${pair.lightBLabel}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Column(modifier = Modifier.padding(end = 6.dp)) {
+                Text(
+                    text = pair.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${pair.lightALabel} vs ${pair.lightBLabel}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            DeltaEBadge(
+                deltaE = pair.deltaE2000,
+                grade = MatchGrade.fromDeltaE(pair.deltaE2000),
+                modifier = Modifier.align(Alignment.CenterVertically),
             )
         }
-        DeltaEBadge(deltaE = pair.deltaE2000, grade = MatchGrade.fromDeltaE(pair.deltaE2000))
         IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete comparison")
         }
@@ -406,16 +462,20 @@ private fun LightEndpointTile(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SwatchChipSquare(argb = endpoint?.argb ?: 0xFF808080.toInt(), sizeDp = 30)
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = endpoint?.label ?: placeholderTitle,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = endpoint?.hex ?: "Not locked",
                     style = ChromaTabularMetricStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -514,7 +574,12 @@ private fun ExtractedPaletteStrip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SurfaceMaskPreviewThumbnail(extraction = ext)
-        Text("Extracted Surface Palette (${ext.engineUsed})", style = MaterialTheme.typography.labelLarge)
+        Text(
+            text = "Extracted Surface Palette",
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -525,6 +590,7 @@ private fun ExtractedPaletteStrip(
             Surface(
                 modifier =
                 Modifier
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .clickable { onSelect(sw) }
                     .semantics(mergeDescendants = true) {

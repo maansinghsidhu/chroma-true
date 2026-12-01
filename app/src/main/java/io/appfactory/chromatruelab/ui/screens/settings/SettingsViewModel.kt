@@ -7,19 +7,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.appfactory.chromatruelab.AppContainer
-import io.appfactory.chromatruelab.data.local.SwatchEntity
+import io.appfactory.chromatruelab.data.local.BackupSwatchMapper
 import io.appfactory.chromatruelab.data.preferences.ChromaUserSettings
-import io.appfactory.chromatruelab.domain.color.ColorCatalogRepository
-import io.appfactory.chromatruelab.domain.color.ColorScience
 import io.appfactory.chromatruelab.domain.export.ExportStudioEngine
-import io.appfactory.chromatruelab.domain.export.ExportSwatchItem
-import io.appfactory.chromatruelab.domain.model.LabColor
 import io.appfactory.chromatruelab.platform.AccountState
 import io.appfactory.chromatruelab.platform.AppTier
 import io.appfactory.chromatruelab.platform.AuthCapabilities
+import io.appfactory.chromatruelab.platform.AuthProvider
 import io.appfactory.chromatruelab.platform.ChromaShareFileHelper
 import io.appfactory.chromatruelab.platform.ChromaWidgetUpdater
-import io.appfactory.chromatruelab.platform.EntitlementSource
+import io.appfactory.chromatruelab.platform.CloudSyncState
+import io.appfactory.chromatruelab.platform.DeleteAccountResult
+import io.appfactory.chromatruelab.platform.DistributionInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,22 +27,30 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
+import java.io.File
 import java.io.IOException
 import java.nio.charset.StandardCharsets
+
+enum class LegalDocType(val title: String) {
+    PRIVACY_POLICY("Privacy Policy"),
+    TERMS_OF_SERVICE("Terms of Service"),
+    OPEN_SOURCE_LICENSES("Open-Source Licenses"),
+}
 
 data class SettingsUiState(
     val settings: ChromaUserSettings = ChromaUserSettings(),
     val tier: AppTier = AppTier.FREE,
-    val entitlementSource: EntitlementSource = EntitlementSource.DEFAULT_FREE,
     val isBillingLive: Boolean = false,
+    val isFoss: Boolean = DistributionInfo.IS_FOSS,
     val accountState: AccountState = AccountState.SignedOut,
+    val syncState: CloudSyncState = CloudSyncState(),
     val authCapabilities: AuthCapabilities =
         AuthCapabilities(
-            isSignInSupported = true,
-            isLiveFirebaseConfigured = false,
-            providerLabel = "Local Profile",
+            isSignInSupported = false,
+            providerLabel = "On-Device Storage",
         ),
     val savedSwatchCount: Int = 0,
+    val isBusy: Boolean = false,
     val statusMessage: String? = null,
 )
 
@@ -72,13 +79,13 @@ class SettingsViewModel(
             }
         }
         viewModelScope.launch {
-            container.entitlementRepository.source.collect { src ->
-                _uiState.update { it.copy(entitlementSource = src) }
+            container.accountAuthRepository.accountState.collect { account ->
+                _uiState.update { it.copy(accountState = account) }
             }
         }
         viewModelScope.launch {
-            container.accountAuthRepository.accountState.collect { account ->
-                _uiState.update { it.copy(accountState = account) }
+            container.cloudSyncRepository.syncState.collect { sync ->
+                _uiState.update { it.copy(syncState = sync) }
             }
         }
         viewModelScope.launch {
@@ -93,9 +100,9 @@ class SettingsViewModel(
             container.entitlementRepository.setPreviewTier(tier)
             val msg =
                 if (tier == AppTier.PRO) {
-                    "Pro Preview activated — all on-device AI/Vision tools unlocked"
+                    "Pro Studio preview enabled"
                 } else {
-                    "Switched to Free Tier preview"
+                    "Free Plan active"
                 }
             _uiState.update { it.copy(statusMessage = msg) }
         }
@@ -105,13 +112,14 @@ class SettingsViewModel(
         viewModelScope.launch { container.preferencesRepository.updateSettings(transform) }
     }
 
-    fun signInWithGoogle(activityContext: Context) {
+    fun syncCloudNow() {
+        val account = _uiState.value.accountState as? AccountState.SignedIn ?: return
         viewModelScope.launch {
-            val result = container.accountAuthRepository.signInWithGoogle(activityContext)
+            val res = container.cloudSyncRepository.syncNow(account.uid)
             val msg =
-                result.fold(
-                    onSuccess = { signedIn -> "Signed in as ${signedIn.displayName}" },
-                    onFailure = { err -> err.message ?: "Google Sign-In canceled or unavailable" },
+                res.fold(
+                    onSuccess = { sync -> sync.message ?: "Cloud backup synced" },
+                    onFailure = { err -> err.message ?: "Unable to sync right now" },
                 )
             _uiState.update { it.copy(statusMessage = msg) }
         }
@@ -120,7 +128,37 @@ class SettingsViewModel(
     fun signOut() {
         viewModelScope.launch {
             container.accountAuthRepository.signOut()
-            _uiState.update { it.copy(statusMessage = "Signed out; local offline swatches preserved") }
+            container.cloudSyncRepository.resetLocalSyncMetadata()
+            _uiState.update { it.copy(statusMessage = "Signed out. Your local swatches remain safe on device.") }
+        }
+    }
+
+    fun deleteAccount(onRequiresRecentLogin: (AuthProvider, String) -> Unit) {
+        if (_uiState.value.isBusy) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val result =
+                container.accountAuthRepository.deleteAccount { uid ->
+                    container.cloudSyncRepository.deleteUserCloudData(uid)
+                }
+            when (result) {
+                DeleteAccountResult.Success -> {
+                    container.cloudSyncRepository.resetLocalSyncMetadata()
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            statusMessage = "Cloud account deleted. Returned to offline mode.",
+                        )
+                    }
+                }
+                is DeleteAccountResult.RequiresRecentLogin -> {
+                    _uiState.update { it.copy(isBusy = false, statusMessage = result.message) }
+                    onRequiresRecentLogin(result.provider, result.email)
+                }
+                is DeleteAccountResult.Failure -> {
+                    _uiState.update { it.copy(isBusy = false, statusMessage = result.message) }
+                }
+            }
         }
     }
 
@@ -132,23 +170,27 @@ class SettingsViewModel(
         }
     }
 
+    fun clearTemporaryCache() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val clearedBytes =
+                runCatching {
+                    val exportsDir = File(appContext.cacheDir, "exports")
+                    val exportsBytes = deleteDirectoryContents(exportsDir)
+                    val tempPhoto = File(appContext.filesDir, "studio_session_photo.png.tmp")
+                    val tmpBytes = if (tempPhoto.exists()) tempPhoto.length().also { tempPhoto.delete() } else 0L
+                    exportsBytes + tmpBytes
+                }.getOrDefault(0L)
+            val kb = ((clearedBytes + 1023L) / 1024L).coerceAtLeast(0L)
+            val msg = if (kb > 0L) "Cleared $kb KB of temporary cache" else "Temporary cache already clean"
+            _uiState.update { it.copy(statusMessage = msg) }
+        }
+    }
+
     fun exportJsonBackup() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val all = container.swatchDao.getAllSwatchesSync()
-                val items =
-                    all.map { sw ->
-                        ExportSwatchItem(
-                            name = sw.label,
-                            hex = sw.hex,
-                            argb = sw.calibratedArgb,
-                            ralCode = sw.ralCode,
-                            ralName = sw.ralName,
-                            deltaE = sw.deltaE,
-                            lab = LabColor(sw.labL, sw.labA, sw.labB),
-                            lightingTag = sw.lightingTag,
-                        )
-                    }
+                val items = BackupSwatchMapper.toExportItems(all)
                 val json = ExportStudioEngine.toBackupJson(items, boardName = "ChromaTrue Backup")
                 val dispatched =
                     ChromaShareFileHelper.shareBytesExport(
@@ -184,12 +226,13 @@ class SettingsViewModel(
     fun importJsonBackup(uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val raw = ChromaShareFileHelper.readBoundedUtf8Text(appContext, uri).getOrElse { err ->
-                    _uiState.update { it.copy(statusMessage = err.message ?: "Unable to read backup file") }
-                    return@launch
-                }
+                val raw =
+                    ChromaShareFileHelper.readBoundedUtf8Text(appContext, uri).getOrElse { err ->
+                        _uiState.update { it.copy(statusMessage = err.message ?: "Unable to read backup file") }
+                        return@launch
+                    }
                 val payload = ExportStudioEngine.parseBackupJson(raw)
-                val entities = BackupImportMapper.mapEntities(payload.swatches.take(500))
+                val entities = BackupSwatchMapper.toEntities(payload.swatches.take(500))
                 if (entities.isNotEmpty()) {
                     container.boardDao.insertAllSwatches(entities)
                     ChromaWidgetUpdater.refreshAll(appContext)
@@ -235,71 +278,19 @@ class SettingsViewModel(
     }
 }
 
-private object BackupImportMapper {
-    private val hexRegex = Regex("^#[0-9A-Fa-f]{6}$")
-
-    fun mapEntities(items: List<ExportSwatchItem>): List<SwatchEntity> {
-        val now = System.currentTimeMillis()
-        return items.map { item ->
-            val safeName = item.name.trim().take(64).ifBlank { "Imported Swatch" }
-            val opaqueArgb = normalizeArgb(item.argb, item.hex)
-            val analyzed = ColorCatalogRepository.analyzeColor(opaqueArgb)
-            val safeHex =
-                if (hexRegex.matches(item.hex.trim())) {
-                    item.hex.trim().uppercase()
-                } else {
-                    ColorScience.formatHex(opaqueArgb)
-                }
-            SwatchEntity(
-                label = safeName,
-                plainName = analyzed.plainEnglishName,
-                calibratedArgb = opaqueArgb,
-                rawArgb = opaqueArgb,
-                hex = safeHex,
-                labL = finiteInRange(item.lab.l, analyzed.lab.l, 0.0, 100.0),
-                labA = finiteInRange(item.lab.a, analyzed.lab.a, -128.0, 127.0),
-                labB = finiteInRange(item.lab.b, analyzed.lab.b, -128.0, 127.0),
-                ralCode =
-                item.ralCode
-                    .trim()
-                    .take(32)
-                    .ifBlank { analyzed.bestMatch?.entry?.code.orEmpty() },
-                ralName =
-                item.ralName
-                    .trim()
-                    .take(64)
-                    .ifBlank { analyzed.bestMatch?.entry?.name.orEmpty() },
-                deltaE = finiteInRange(item.deltaE, 0.0, 0.0, 200.0),
-                cctKelvin = 6500,
-                isCalibrated = false,
-                lightingTag = item.lightingTag.trim().take(24).ifBlank { "D65" },
-                createdAtMs = now,
-            )
-        }
-    }
-
-    private fun normalizeArgb(
-        rawArgb: Int,
-        hex: String,
-    ): Int {
-        val alpha = (rawArgb ushr 24) and 0xFF
-        val parsed =
-            if (alpha == 0 && hexRegex.matches(hex.trim())) {
-                runCatching { android.graphics.Color.parseColor(hex.trim()) }.getOrDefault(0)
+private fun deleteDirectoryContents(dir: File): Long {
+    if (!dir.exists() || !dir.isDirectory) return 0L
+    var total = 0L
+    dir.listFiles()?.forEach { child ->
+        total +=
+            if (child.isDirectory) {
+                val nested = deleteDirectoryContents(child)
+                child.delete()
+                nested
             } else {
-                0
+                val len = child.length()
+                if (child.delete()) len else 0L
             }
-        return when {
-            parsed != 0 -> parsed
-            alpha == 0 -> (rawArgb and 0x00FFFFFF) or (0xFF shl 24)
-            else -> rawArgb
-        }
     }
-
-    private fun finiteInRange(
-        raw: Double,
-        fallback: Double,
-        min: Double,
-        max: Double,
-    ): Double = if (raw.isFinite()) raw.coerceIn(min, max) else fallback
+    return total
 }

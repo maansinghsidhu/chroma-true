@@ -22,6 +22,7 @@ import io.appfactory.chromatruelab.data.preferences.ChromaUserSettings
 import io.appfactory.chromatruelab.domain.export.ExportStudioEngine
 import io.appfactory.chromatruelab.domain.export.ExportSwatchItem
 import io.appfactory.chromatruelab.domain.model.ApertureSize
+import io.appfactory.chromatruelab.domain.model.AppThemeMode
 import io.appfactory.chromatruelab.domain.model.ColorCatalogSource
 import io.appfactory.chromatruelab.domain.model.DaltonizationMode
 import io.appfactory.chromatruelab.domain.model.LabColor
@@ -30,6 +31,7 @@ import io.appfactory.chromatruelab.domain.model.WhiteBalanceCalibration
 import io.appfactory.chromatruelab.platform.AccountState
 import io.appfactory.chromatruelab.platform.AppTier
 import io.appfactory.chromatruelab.platform.ChromaShareFileHelper
+import io.appfactory.chromatruelab.platform.DeleteAccountResult
 import io.appfactory.chromatruelab.platform.EntitlementSource
 import io.appfactory.chromatruelab.platform.FlavorPlatformFactory
 import io.appfactory.chromatruelab.platform.LocalPreviewEntitlementRepository
@@ -206,20 +208,26 @@ class PersistenceAndEntitlementTest {
 
         repo.updateSettings { current ->
             current.copy(
+                themeMode = AppThemeMode.DARK,
                 aperture = ApertureSize.PX_64,
                 ttsAutoSpeak = true,
                 dynamicColorEnabled = true,
+                hapticsEnabled = false,
             )
         }
         val afterUpdate = repo.getSettingsSync()
+        assertEquals(AppThemeMode.DARK, afterUpdate.themeMode)
         assertEquals(ApertureSize.PX_64, afterUpdate.aperture)
         assertTrue(afterUpdate.ttsAutoSpeak)
         assertTrue(afterUpdate.dynamicColorEnabled)
+        assertFalse(afterUpdate.hapticsEnabled)
 
         repo.clearCalibration()
-        val afterClear = repo.getSettingsSync()
+        val afterClear = ChromaPreferencesRepository(context).getSettingsSync()
         assertFalse(afterClear.calibration.isCalibrated)
         assertEquals(6500, afterClear.calibration.estimatedCctKelvin)
+        assertEquals(AppThemeMode.DARK, afterClear.themeMode)
+        assertFalse(afterClear.hapticsEnabled)
     }
 
     @Test
@@ -238,11 +246,17 @@ class PersistenceAndEntitlementTest {
         freshRepo.refreshEntitlements()
         assertEquals(AppTier.PRO, freshRepo.tier.value)
         assertEquals(EntitlementSource.LOCAL_PREVIEW_UNLOCK, freshRepo.source.value)
+        val restoredPro = freshRepo.restorePurchases()
+        assertTrue(restoredPro.isSuccess)
+        assertEquals(AppTier.PRO, restoredPro.getOrNull())
 
         freshRepo.setPreviewTier(AppTier.FREE)
         freshRepo.refreshEntitlements()
         assertEquals(AppTier.FREE, freshRepo.tier.value)
         assertEquals(EntitlementSource.DEFAULT_FREE, freshRepo.source.value)
+        val restoredFree = freshRepo.restorePurchases()
+        assertTrue(restoredFree.isSuccess)
+        assertEquals(AppTier.FREE, restoredFree.getOrNull())
     }
 
     @Test
@@ -254,14 +268,45 @@ class PersistenceAndEntitlementTest {
 
         val authRepo = FlavorPlatformFactory.createAuthRepository(context, telemetry)
         assertEquals(AccountState.SignedOut, authRepo.accountState.value)
-        assertTrue(authRepo.capabilities.isSignInSupported)
 
-        val result = authRepo.signInWithGoogle(context)
-        assertTrue(result.isSuccess)
-        assertTrue(authRepo.accountState.value is AccountState.SignedIn)
+        if (authRepo.capabilities.isSignInSupported) {
+            assertTrue(authRepo.capabilities.isCloudSyncSupported)
+            val result = authRepo.signInWithGoogle(context)
+            assertTrue(result.isSuccess)
+            assertTrue(authRepo.accountState.value is AccountState.SignedIn)
 
-        authRepo.signOut()
-        assertEquals(AccountState.SignedOut, authRepo.accountState.value)
+            authRepo.signOut()
+            assertEquals(AccountState.SignedOut, authRepo.accountState.value)
+
+            val emailSignIn = authRepo.signInWithEmail("studio@chromatruelab.app", "chroma123")
+            assertTrue(emailSignIn.isSuccess)
+            assertTrue(authRepo.accountState.value is AccountState.SignedIn)
+
+            var beforeDeleteUid: String? = null
+            val deleteResult =
+                authRepo.deleteAccount { uid ->
+                    beforeDeleteUid = uid
+                    Result.success(Unit)
+                }
+            assertEquals(DeleteAccountResult.Success, deleteResult)
+            assertNotNull(beforeDeleteUid)
+            assertEquals(AccountState.SignedOut, authRepo.accountState.value)
+        } else {
+            assertFalse(authRepo.capabilities.isCloudSyncSupported)
+            assertFalse(authRepo.capabilities.isEmailAuthSupported)
+            assertFalse(authRepo.capabilities.isLiveFirebaseConfigured)
+
+            val googleRes = authRepo.signInWithGoogle(context)
+            assertTrue(googleRes.isFailure)
+            assertEquals(AccountState.SignedOut, authRepo.accountState.value)
+
+            val emailRes = authRepo.signInWithEmail("studio@chromatruelab.app", "chroma123")
+            assertTrue(emailRes.isFailure)
+            assertEquals(AccountState.SignedOut, authRepo.accountState.value)
+
+            authRepo.signOut()
+            assertEquals(AccountState.SignedOut, authRepo.accountState.value)
+        }
     }
 
     @Test

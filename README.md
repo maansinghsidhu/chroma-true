@@ -33,9 +33,9 @@ ChromaTrue is engineered as an **Optical Precision Instrument & High-Contrast Ac
 
 ## Free vs. Pro Tiers
 
-ChromaTrue uses a zero-billing two-tier architecture (`AppTier.FREE` / `AppTier.PRO` via `EntitlementRepository`, with `BuildConfig.BILLING_ENABLED = false`). You can switch between **Free** and **Pro Preview** anytime in **Settings** to test every capability locally.
+ChromaTrue features a flexible two-tier design: **Free** and **Pro Studio**. You can preview and test all Pro Studio capabilities anytime using the in-app preview mode in Settings.
 
-| Capability | Free Tier | Pro Tier (100% On-Device) |
+| Capability | Free Tier | Pro Studio Tier (100% On-Device) |
 | :--- | :---: | :---: |
 | Live CameraX optical loupe (`1px` / `9px` / `25px` / `64px`) | Yes | Yes |
 | 1-Tap White-Paper Light Calibration (von Kries adaptation) | Yes | Yes |
@@ -59,7 +59,7 @@ ChromaTrue uses a zero-billing two-tier architecture (`AppTier.FREE` / `AppTier.
 | **Network Access** | **Zero `INTERNET` permission** — strictly air-gapped | Used only when user triggers optional Sign-In / Firebase diagnostics |
 | **Offline Core Execution** | **100% offline** for all camera, shader, TTS, CIELAB, and TFLite AI features | **100% offline** for all camera, shader, TTS, CIELAB, and TFLite AI features |
 | **Ads & Ad IDs** | **Zero ads, zero ad SDKs, zero analytics, zero telemetry** | **Zero ads** (`AD_ID` removed via manifest merger rule); optional Firebase Analytics/Crashlytics/Remote Config |
-| **Account & Cloud Sync** | **Zero sign-up required** — local FOSS profile & Room/DataStore only | **Zero sign-up required** — optional Credential Manager Google Sign-In (`FirebaseAuth`) |
+| **Account & Cloud Sync** | **Zero sign-up required** — strictly local Room/DataStore vault only | **Zero sign-up required** — optional Google Sign-In & Email/Password backup (isolated Firebase tenant + named `chroma-true` Firestore database) |
 | **Camera Fallback** | Works on devices without camera permission via offline photo & sample inspection | Works on devices without camera permission via offline photo & sample inspection |
 
 ---

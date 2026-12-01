@@ -125,6 +125,7 @@ class MediaPipeSurfaceSegmenter(
         bitmap: Bitmap,
         seg: ImageSegmenter,
     ): SemanticMaskInput? = synchronized(lifecycleLock) {
+        if (segmenter !== seg) return null
         val argbBitmap =
             if (bitmap.config == Bitmap.Config.ARGB_8888) {
                 bitmap
