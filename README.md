@@ -2,6 +2,14 @@
 
 ![ChromaTrue Feature Graphic](fastlane/metadata/android/en-US/images/featureGraphic.png)
 
+<!-- SCREENSHOTS:START -->
+## Screenshots
+
+| Screen 1 | Screen 2 | Screen 3 | Screen 4 |
+| :---: | :---: | :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="210" alt="chroma-true screenshot 1" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="210" alt="chroma-true screenshot 2" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="210" alt="chroma-true screenshot 3" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="210" alt="chroma-true screenshot 4" /> |
+<!-- SCREENSHOTS:END -->
+
 **Calibrated live-camera color-blindness helper, CIELAB paint/RAL matcher, and on-device surface palette studio — 100% offline with zero ads.**
 
 [App Showcase & Storefront](https://maansinghsidhu.github.io/northfield-software-ltd/apps/chroma-true.html) · [GitHub Releases (Signed FOSS APK)](https://github.com/maansinghsidhu/chroma-true/releases) · [Privacy Policy](PRIVACY_POLICY.md)
