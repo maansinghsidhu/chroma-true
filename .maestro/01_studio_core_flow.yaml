@@ -8,6 +8,7 @@ appId: io.appfactory.chromatruelab
 - assertVisible: "Studio"
 - assertVisible: "AUTO AWB"
 - assertVisible: "Loupe"
+- takeScreenshot: maestro-artifacts/01_studio_loupe
 
 # If no live camera is active, verify the offline optical reference swatch bench
 - runFlow:
@@ -32,6 +33,7 @@ appId: io.appfactory.chromatruelab
     element: "Perceptual CIELAB ΔE2000 Matches"
     direction: DOWN
 - assertVisible: "Perceptual CIELAB ΔE2000 Matches"
+- takeScreenshot: maestro-artifacts/02_inspector_matches
 
 # Return to Studio, test Pro Studio preview sheet navigation to Plans, then calibrate & save
 - tapOn: "Studio"
@@ -66,3 +68,4 @@ appId: io.appfactory.chromatruelab
     element: "Saved Swatches \\(1\\)"
     direction: DOWN
 - assertVisible: "Saved Swatches \\(1\\)"
+- takeScreenshot: maestro-artifacts/03_boards_saved

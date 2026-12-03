@@ -228,12 +228,14 @@ private fun SettingsContentList(
             onSendFeedback = { sendFeedbackEmail(context, onShowSnackbar) },
             onOpenLicenses = { onShowLegal(LegalDocType.OPEN_SOURCE_LICENSES) },
         )
-        DeveloperPreviewAccordion(
-            tier = state.tier,
-            onTogglePreview = { enablePro ->
-                viewModel.setPreviewTier(if (enablePro) AppTier.PRO else AppTier.FREE)
-            },
-        )
+        if (BuildConfig.DEBUG || BuildConfig.FLAVOR == "foss") {
+            DeveloperPreviewAccordion(
+                tier = state.tier,
+                onTogglePreview = { enablePro ->
+                    viewModel.setPreviewTier(if (enablePro) AppTier.PRO else AppTier.FREE)
+                },
+            )
+        }
     }
 }
 

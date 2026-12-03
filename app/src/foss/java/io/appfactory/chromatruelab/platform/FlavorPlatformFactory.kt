@@ -121,4 +121,6 @@ object FlavorPlatformFactory {
         val noOp: AppTelemetryHook = FossNoOpTelemetryHook()
         return noOp
     }
+
+    fun createInAppReviewHelper(): InAppReviewHelper = PlatformInAppReviewHelper()
 }

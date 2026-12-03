@@ -23,4 +23,6 @@ object FlavorPlatformFactory {
     )
 
     fun createTelemetryHook(context: Context): AppTelemetryHook = PlayFirebaseTelemetryHook(context.applicationContext)
+
+    fun createInAppReviewHelper(): InAppReviewHelper = PlatformInAppReviewHelper()
 }
