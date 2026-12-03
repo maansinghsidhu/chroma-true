@@ -14,6 +14,7 @@ import io.appfactory.chromatruelab.platform.AppTelemetryHook
 import io.appfactory.chromatruelab.platform.CloudSyncRepository
 import io.appfactory.chromatruelab.platform.EntitlementRepository
 import io.appfactory.chromatruelab.platform.FlavorPlatformFactory
+import io.appfactory.chromatruelab.platform.InAppReviewHelper
 import io.appfactory.chromatruelab.platform.LocalPreviewEntitlementRepository
 import io.appfactory.chromatruelab.platform.SurfaceSegmenterProvider
 
@@ -46,6 +47,9 @@ class AppContainer(context: Context) {
             preferencesRepository = preferencesRepository,
             telemetryHook = telemetryHook,
         )
+    }
+    val inAppReviewHelper: InAppReviewHelper by lazy {
+        FlavorPlatformFactory.createInAppReviewHelper()
     }
 
     @Volatile

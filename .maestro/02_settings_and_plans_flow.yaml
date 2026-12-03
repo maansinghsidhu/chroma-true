@@ -6,6 +6,7 @@ appId: io.appfactory.chromatruelab
 
 - tapOn: "Settings"
 - assertVisible: "100% Offline & Air-Gapped"
+- takeScreenshot: maestro-artifacts/04_settings
 
 # Open Plans comparison screen and verify FOSS note
 - scrollUntilVisible:
@@ -16,6 +17,7 @@ appId: io.appfactory.chromatruelab
 
 - assertVisible: "ChromaTrue Plans"
 - assertVisible: "Free vs. Pro Studio"
+- takeScreenshot: maestro-artifacts/05_plans
 - scrollUntilVisible:
     element: "100% Open Source & Air-Gapped"
     direction: DOWN
