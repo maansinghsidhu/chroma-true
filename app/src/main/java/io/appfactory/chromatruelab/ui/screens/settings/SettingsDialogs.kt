@@ -1,14 +1,20 @@
 package io.appfactory.chromatruelab.ui.screens.settings
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -17,14 +23,21 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.appfactory.chromatruelab.R
+import io.appfactory.chromatruelab.platform.AppLocaleManager
 
 @Composable
 fun LogoutConfirmationDialog(
@@ -33,24 +46,19 @@ fun LogoutConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Sign Out of Cloud Backup?") },
-        text = {
-            Text(
-                "Your saved swatches, project boards, and calibration settings stay safely on this device. " +
-                    "Cloud sync will pause until you sign back in.",
-            )
-        },
+        title = { Text(stringResource(R.string.settings_logout_title)) },
+        text = { Text(stringResource(R.string.settings_logout_body)) },
         confirmButton = {
             Button(
                 onClick = onConfirm,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("dialog_confirm_sign_out"),
             ) {
-                Text("Sign Out")
+                Text(stringResource(R.string.action_sign_out))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )
@@ -63,13 +71,8 @@ fun DeleteAccountStep1Dialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete Cloud Account?") },
-        text = {
-            Text(
-                "This removes your ChromaTrue cloud account and permanently deletes your synced cloud backups " +
-                    "and cloud preferences. Local on-device swatches remain on your phone unless you clear app data.",
-            )
-        },
+        title = { Text(stringResource(R.string.settings_delete_step1_title)) },
+        text = { Text(stringResource(R.string.settings_delete_step1_body)) },
         confirmButton = {
             Button(
                 onClick = onContinue,
@@ -80,12 +83,12 @@ fun DeleteAccountStep1Dialog(
                 ),
                 modifier = Modifier.heightIn(min = 48.dp).testTag("dialog_delete_step1_continue"),
             ) {
-                Text("Continue")
+                Text(stringResource(R.string.action_continue))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Keep Account")
+                Text(stringResource(R.string.settings_btn_keep_account))
             }
         },
     )
@@ -98,13 +101,8 @@ fun DeleteAccountStep2Dialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Permanently Delete Account?") },
-        text = {
-            Text(
-                "This action cannot be undone. Your cloud authentication profile and all synced backups will be " +
-                    "permanently erased.",
-            )
-        },
+        title = { Text(stringResource(R.string.settings_delete_step2_title)) },
+        text = { Text(stringResource(R.string.settings_delete_step2_body)) },
         confirmButton = {
             Button(
                 onClick = onConfirmPermanentDelete,
@@ -115,12 +113,12 @@ fun DeleteAccountStep2Dialog(
                 ),
                 modifier = Modifier.heightIn(min = 48.dp).testTag("dialog_delete_step2_confirm"),
             ) {
-                Text("Delete Permanently")
+                Text(stringResource(R.string.settings_btn_delete_permanently))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )
@@ -133,27 +131,77 @@ fun ClearCacheConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Clear Temporary Cache?") },
-        text = {
-            Text(
-                "Removes temporary exported files and cached thumbnails to free storage. " +
-                    "Your saved swatches, project boards, and calibration stay safe.",
-            )
-        },
+        title = { Text(stringResource(R.string.settings_clear_cache_title)) },
+        text = { Text(stringResource(R.string.settings_clear_cache_body)) },
         confirmButton = {
             Button(
                 onClick = onConfirm,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("dialog_confirm_clear_cache"),
             ) {
-                Text("Clear Cache")
+                Text(stringResource(R.string.settings_btn_clear_cache))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )
+}
+
+@Composable
+fun LanguagePickerDialog(
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val currentTag = AppLocaleManager.getSelectedLocaleTag(context)
+    val options =
+        listOf(AppLocaleManager.SYSTEM_DEFAULT_TAG to stringResource(R.string.language_system_default)) +
+            AppLocaleManager.supportedLocales.map { it.languageTag to it.nativeName }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_language_dialog_title)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                for ((tag, label) in options) {
+                    val selected = currentTag.equals(tag, ignoreCase = true)
+                    Row(
+                        modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(
+                                selected = selected,
+                                role = Role.RadioButton,
+                                onClick = {
+                                    onDismiss()
+                                    context.findActivity()?.let { activity ->
+                                        AppLocaleManager.setApplicationLocale(activity, tag)
+                                    }
+                                },
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = selected, onClick = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -179,7 +227,7 @@ fun LegalDocumentSheet(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = docType.title,
+                text = stringResource(docType.titleRes),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
@@ -195,13 +243,14 @@ fun LegalDocumentSheet(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
-                Text("Close")
+                Text(stringResource(R.string.action_close))
             }
             Spacer(Modifier.height(8.dp))
         }
     }
 }
 
+@Composable
 private fun legalParagraphs(
     docType: LegalDocType,
     isFoss: Boolean,
@@ -209,39 +258,29 @@ private fun legalParagraphs(
     LegalDocType.PRIVACY_POLICY ->
         if (isFoss) {
             listOf(
-                "ChromaTrue (FOSS Edition) operates 100% offline. Camera frames, sampled colors, white-paper " +
-                    "calibrations, and surface segmentation stay exclusively on your device.",
-                "This build requests no INTERNET permission, collects zero analytics, contains zero advertising " +
-                    "SDKs, and never transmits photos or swatches to any remote server.",
-                "JSON, SVG, CSS/Kotlin, ASE, and PDF exports are created locally and shared only when you " +
-                    "explicitly choose an export target via Android's share sheet.",
+                stringResource(R.string.legal_privacy_foss_p1),
+                stringResource(R.string.legal_privacy_foss_p2),
+                stringResource(R.string.legal_privacy_foss_p3),
             )
         } else {
             listOf(
-                "Camera processing, CIELAB math, daltonization shaders, and surface segmentation run 100% " +
-                    "on-device. Camera frames are never uploaded or stored externally.",
-                "ChromaTrue contains zero ads and disables Advertising ID permissions. Account sign-in " +
-                    "(Google or Email) is completely optional and used solely to back up your swatches and " +
-                    "preferences to your isolated ChromaTrue cloud database.",
-                "You can export your data as JSON or permanently delete your cloud account and all synced " +
-                    "documents anytime from Settings → Account.",
+                stringResource(R.string.legal_privacy_play_p1),
+                stringResource(R.string.legal_privacy_play_p2),
+                stringResource(R.string.legal_privacy_play_p3),
             )
         }
     LegalDocType.TERMS_OF_SERVICE ->
         listOf(
-            "ChromaTrue is provided as an optical color inspection and accessibility assistant under the " +
-                "Apache License 2.0. Ambient lighting, display gamma, and camera sensor white balance affect " +
-                "digital readings; verify critical paint or industrial matches with physical swatch standards.",
-            "Optional Pro Studio features run on-device. Subscriptions managed through Google Play can be " +
-                "canceled or adjusted anytime via Google Play Store account settings.",
+            stringResource(R.string.legal_terms_p1),
+            stringResource(R.string.legal_terms_p2),
         )
     LegalDocType.OPEN_SOURCE_LICENSES ->
         listOf(
-            "• ChromaTrue Source Code — Apache License 2.0",
-            "• TensorFlow DeepLab v3 MobileNetV2 — Apache License 2.0",
-            "• Atkinson Hyperlegible (Braille Institute) — SIL Open Font License 1.1",
-            "• Space Grotesk & JetBrains Mono — SIL Open Font License 1.1",
-            "• AndroidX Jetpack Compose, CameraX, Room, DataStore & Glance — Apache License 2.0",
-            "• RAL Classic & CSS/Web reference color tables — Open colorimetry definitions",
+            stringResource(R.string.legal_licenses_p1),
+            stringResource(R.string.legal_licenses_p2),
+            stringResource(R.string.legal_licenses_p3),
+            stringResource(R.string.legal_licenses_p4),
+            stringResource(R.string.legal_licenses_p5),
+            stringResource(R.string.legal_licenses_p6),
         )
 }

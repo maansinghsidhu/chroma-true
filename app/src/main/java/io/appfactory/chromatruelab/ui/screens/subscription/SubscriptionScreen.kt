@@ -56,11 +56,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.platform.AppTier
 import io.appfactory.chromatruelab.platform.BillingPlan
 import io.appfactory.chromatruelab.ui.components.ProInstrumentBadge
@@ -96,20 +98,7 @@ fun SubscriptionScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = { Text("ChromaTrue Plans", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors =
-                TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
-        },
+        topBar = { SubscriptionTopBar(onBack = onBack) },
     ) { innerPadding ->
         Box(
             modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()),
@@ -133,7 +122,7 @@ fun SubscriptionScreen(
                                 context.startActivity(intent)
                             } catch (_: ActivityNotFoundException) {
                                 coroutineScope.launch {
-                                    snackbarHostState.showSnackbar("Open Google Play Store to manage subscriptions.")
+                                    snackbarHostState.showSnackbar(context.getString(R.string.sub_msg_open_play_manage))
                                 }
                             }
                         },
@@ -158,6 +147,32 @@ fun SubscriptionScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SubscriptionTopBar(onBack: () -> Unit) {
+    TopAppBar(
+        title = {
+            Text(
+                stringResource(R.string.sub_topbar_title),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                )
+            }
+        },
+        colors =
+        TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+        ),
+    )
+}
+
 @Composable
 private fun PlanStatusHeroCard(
     tier: AppTier,
@@ -177,7 +192,10 @@ private fun PlanStatusHeroCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (isPro) "Pro Studio Active" else "Free Calibrated Plan",
+                    text =
+                    stringResource(
+                        if (isPro) R.string.sub_hero_pro_active else R.string.sub_hero_free_active,
+                    ),
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f).padding(end = 8.dp),
                     maxLines = 2,
@@ -187,17 +205,13 @@ private fun PlanStatusHeroCard(
             }
             Text(
                 text =
-                when {
-                    isPro ->
-                        "All on-device Surface AI, 5-swatch CIELAB K-Means palettes, multi-light shift cards, " +
-                            "and SVG/CSS/ASE/PDF exports are unlocked."
-                    isFoss ->
-                        "All core live camera optical tools, white-paper calibration, daltonization, and local " +
-                            "Room vaults are unlocked forever with zero ads."
-                    else ->
-                        "Core optical loupe, white-paper calibration, daltonization HUD, and RAL/paint matching " +
-                            "are 100% free forever with zero ads."
-                },
+                stringResource(
+                    when {
+                        isPro -> R.string.sub_hero_desc_pro
+                        isFoss -> R.string.sub_hero_desc_foss
+                        else -> R.string.sub_hero_desc_play
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -209,15 +223,15 @@ private fun PlanStatusHeroCard(
 private fun FeatureComparisonMatrix() {
     val rows =
         listOf(
-            FeatureComparisonItem("Live CameraX Loupe (1px–64px)", freeIncluded = true),
-            FeatureComparisonItem("1-Tap White-Paper D65 Calibration", freeIncluded = true),
-            FeatureComparisonItem("Protan / Deutan / Tritan Daltonization + TTS", freeIncluded = true),
-            FeatureComparisonItem("CIELAB ΔE2000 RAL, CSS & Paint Matching", freeIncluded = true),
-            FeatureComparisonItem("4-Band Resistor & Wire Quick-Check", freeIncluded = true),
-            FeatureComparisonItem("Semantic Surface AI (Glare/Shadow Filter)", freeIncluded = false),
-            FeatureComparisonItem("5-Swatch CIELAB K-Means & Paint Harmonies", freeIncluded = false),
-            FeatureComparisonItem("Multi-Light Daylight vs. Indoor Shift Cards", freeIncluded = false),
-            FeatureComparisonItem("Studio Export (SVG, CSS/Kotlin, ASE, PDF)", freeIncluded = false),
+            FeatureComparisonItem(stringResource(R.string.sub_cap_loupe), freeIncluded = true),
+            FeatureComparisonItem(stringResource(R.string.sub_cap_white_cal), freeIncluded = true),
+            FeatureComparisonItem(stringResource(R.string.sub_cap_dalton_tts), freeIncluded = true),
+            FeatureComparisonItem(stringResource(R.string.sub_cap_cielab), freeIncluded = true),
+            FeatureComparisonItem(stringResource(R.string.sub_cap_resistor), freeIncluded = true),
+            FeatureComparisonItem(stringResource(R.string.sub_cap_surface_ai), freeIncluded = false),
+            FeatureComparisonItem(stringResource(R.string.sub_cap_kmeans), freeIncluded = false),
+            FeatureComparisonItem(stringResource(R.string.sub_cap_multilight), freeIncluded = false),
+            FeatureComparisonItem(stringResource(R.string.sub_cap_export), freeIncluded = false),
         )
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -226,14 +240,26 @@ private fun FeatureComparisonMatrix() {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Free vs. Pro Studio", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.sub_matrix_title), style = MaterialTheme.typography.titleMedium)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("Capability", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                Text("Free", style = ChromaTabularMetricStyle, modifier = Modifier.width(54.dp))
-                Text("Pro", style = ChromaTabularMetricStyle, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    stringResource(R.string.sub_matrix_col_capability),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    stringResource(R.string.sub_matrix_col_free),
+                    style = ChromaTabularMetricStyle,
+                    modifier = Modifier.width(54.dp),
+                )
+                Text(
+                    stringResource(R.string.sub_matrix_col_pro),
+                    style = ChromaTabularMetricStyle,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
             HorizontalDivider()
             rows.forEach { item ->
@@ -286,7 +312,7 @@ private fun PlayBillingPlansSection(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Choose Your Pro Studio Plan", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.sub_choose_plan_title), style = MaterialTheme.typography.titleMedium)
             BillingPlan.entries.forEach { plan ->
                 BillingPlanOptionCard(
                     plan = plan,
@@ -302,7 +328,7 @@ private fun PlayBillingPlansSection(
                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "Upgrade to Pro (${state.selectedPlan.title})",
+                    text = stringResource(R.string.sub_btn_upgrade_format, stringResource(state.selectedPlan.titleRes)),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -319,7 +345,7 @@ private fun PlayBillingPlansSection(
                 ) {
                     Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Restore Purchases", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.sub_btn_restore), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onManageSubscription,
@@ -331,7 +357,7 @@ private fun PlayBillingPlansSection(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("Manage Subscription", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.sub_btn_manage), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -381,14 +407,14 @@ private fun BillingPlanOptionCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(plan.title, style = MaterialTheme.typography.titleSmall)
-                    plan.highlightBadge?.let { badge ->
+                    Text(stringResource(plan.titleRes), style = MaterialTheme.typography.titleSmall)
+                    plan.highlightBadgeRes?.let { badgeRes ->
                         Surface(
                             shape = RoundedCornerShape(6.dp),
                             color = MaterialTheme.colorScheme.tertiaryContainer,
                         ) {
                             Text(
-                                text = badge,
+                                text = stringResource(badgeRes),
                                 style = ChromaTabularMetricStyle.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onTertiaryContainer,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -397,7 +423,7 @@ private fun BillingPlanOptionCard(
                     }
                 }
                 Text(
-                    text = "On-device AI & export studio · ${plan.cadenceLabel}",
+                    text = stringResource(R.string.sub_plan_subtitle_format, stringResource(plan.cadenceRes)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -428,10 +454,9 @@ private fun FossOpenSourceNoteCard() {
         ) {
             Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("100% Open Source & Air-Gapped", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.sub_foss_title), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    text = "This FOSS edition includes zero Google Play Billing, zero ads, and zero network " +
-                        "permissions. All optical, CIELAB, and TFLite tools run locally on your device.",
+                    text = stringResource(R.string.sub_foss_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -452,10 +477,10 @@ private fun LegalFooterRow(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         TextButton(onClick = onOpenTerms, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Terms of Service")
+            Text(stringResource(R.string.legal_terms_title))
         }
         TextButton(onClick = onOpenPrivacy, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Privacy Policy")
+            Text(stringResource(R.string.legal_privacy_title))
         }
     }
 }

@@ -2,7 +2,9 @@
 
 **Calibrated live-camera color-blindness helper, CIELAB paint/RAL matcher, and on-device surface palette studio — 100% offline with zero ads.**
 
-Package ID: `io.appfactory.chromatruelab` · Min SDK: 26 (Android 8.0) · Target SDK: 35 (Android 15) · Tech: Kotlin, Jetpack Compose, Material 3, CameraX, Room, Glance, AGSL & TFLite
+> **Languages:** English | [Español](docs/i18n/README.es.md) | [Português (Brasil)](docs/i18n/README.pt-BR.md) | [Français](docs/i18n/README.fr.md) | [Deutsch](docs/i18n/README.de.md) | [Italiano](docs/i18n/README.it.md) | [日本語](docs/i18n/README.ja.md) | [한국어](docs/i18n/README.ko.md) | [简体中文](docs/i18n/README.zh-CN.md) | [हिन्दी](docs/i18n/README.hi.md) | [Bahasa Indonesia](docs/i18n/README.id.md) | [Türkçe](docs/i18n/README.tr.md) | [العربية](docs/i18n/README.ar.md)
+
+Package ID: `io.appfactory.chromatruelab` · Min SDK: 26 (Android 8.0) · Target SDK: 35 (Android 15) · Tech: Kotlin, Jetpack Compose, Material 3, CameraX, Room, Glance, AGSL & TFLite · [Privacy Policy](PRIVACY_POLICY.md)
 
 ---
 

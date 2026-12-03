@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.appfactory.chromatruelab.AppContainer
+import io.appfactory.chromatruelab.R
+import io.appfactory.chromatruelab.platform.AppLocaleManager
 import io.appfactory.chromatruelab.platform.AppTier
 import io.appfactory.chromatruelab.platform.BillingPlan
 import io.appfactory.chromatruelab.platform.DistributionInfo
@@ -48,12 +50,12 @@ class SubscriptionViewModel(
 
     fun requestUpgrade() {
         val state = _uiState.value
+        val ctx = AppLocaleManager.wrapContext(container.appContext)
         val msg =
             if (state.isBillingLive) {
-                "Starting Play Store checkout for ${state.selectedPlan.title}..."
+                ctx.getString(R.string.sub_msg_checkout_format, ctx.getString(state.selectedPlan.titleRes))
             } else {
-                "Google Play purchases are opening soon. You can test all Pro Studio tools anytime in " +
-                    "Settings → Developer Preview."
+                ctx.getString(R.string.sub_msg_billing_soon)
             }
         _uiState.update { it.copy(statusMessage = msg) }
     }
@@ -63,16 +65,17 @@ class SubscriptionViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessing = true) }
             val result = container.entitlementRepository.restorePurchases()
+            val ctx = AppLocaleManager.wrapContext(container.appContext)
             val msg =
                 result.fold(
                     onSuccess = { restoredTier ->
                         if (restoredTier == AppTier.PRO) {
-                            "Pro Studio access restored."
+                            ctx.getString(R.string.sub_msg_restored_pro)
                         } else {
-                            "Checked Google Play purchases — currently on Free Plan."
+                            ctx.getString(R.string.sub_msg_restored_free)
                         }
                     },
-                    onFailure = { "Unable to verify purchases right now. Please check your connection." },
+                    onFailure = { ctx.getString(R.string.sub_msg_restore_error) },
                 )
             _uiState.update { it.copy(isProcessing = false, statusMessage = msg) }
         }

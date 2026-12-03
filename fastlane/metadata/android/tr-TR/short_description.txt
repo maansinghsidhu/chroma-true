@@ -1,0 +1,1 @@
+Çevrimdışı kamera renk algılayıcı, boya eşleştirici ve renk körü yardımcısı.

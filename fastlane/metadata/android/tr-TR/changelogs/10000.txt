@@ -1,0 +1,8 @@
+KromaTrue v1.0.0 — Kalibreli Renk Laboratuvarı
+
+• CameraX optik büyüteç (1px/9px/25px/64px) ve karşılaştırma halkası
+• Tek dokunuşla beyaz kağıt kalibrasyonu (von Kries)
+• Canlı Protan/Deutan/Tritan daltonizasyon & çevrimdışı TTS sesli okuma
+• CIELAB ΔE2000 RAL/CSS eşleştirme + direnç nişangahı
+• Pro: cihaz içi AI yüzey ayrımı, 5'li palet, çoklu ışık & SVG/CSS/ASE/PDF dışa aktarım
+• Hızlı Ayar karesi, Glance widget & Paylaş hedefi — %100 çevrimdışı, reklamsız

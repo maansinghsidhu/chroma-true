@@ -1,5 +1,6 @@
 package io.appfactory.chromatruelab
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -9,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import io.appfactory.chromatruelab.platform.AppLocaleManager
 import io.appfactory.chromatruelab.ui.ChromaTrueApp
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.concurrent.atomic.AtomicLong
@@ -23,6 +25,10 @@ class MainActivity : ComponentActivity() {
     private val launchModeSignal = MutableStateFlow<String?>(null)
     private val sharedImageSignal = MutableStateFlow<SharedImageSignal?>(null)
     private val shareCounter = AtomicLong(0L)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {

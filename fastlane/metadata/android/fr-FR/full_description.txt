@@ -1,0 +1,32 @@
+ChromaTrue est un détecteur de couleur par caméra hors ligne et un outil de correspondance peinture calibré pour une fidélité réelle sous tout éclairage.
+Conçu comme un assistant visuel pour daltoniens sans publicité, il associe un scanner RAL instantané hors ligne au nommage vocal et à la science perceptuelle CIELAB.
+Sans abonnement hebdomadaire abusif ni inscription obligatoire — juste une chambre noire optique neutre dans votre poche. Mesures, calibration, daltonisation et segmentation IA fonctionnent 100 % hors ligne sur l'appareil, sans pub.
+
+POURQUOI CHROMATRUE EST DIFFÉRENT
+La plupart des applications teintent leur interface et ignorent les dominantes lumineuses, faussant la perception. ChromaTrue encadre le viseur dans un gris carbone neutre à 18 % (et papier d'épreuve D65 en mode clair) pour juger les couleurs sans biais de contraste simultané. Chaque niveau associe couleur et forme géométrique distincte (● EXACT, ◆ CLOSE, ▲ SHIFT, ✖ DISTANT).
+
+FONCTIONS GRATUITES (100 % GRATUIT, SANS PUB)
+• Loupe optique CameraX en direct : Ouverture réglable (1px, 9px, 25px, 64px) moyennant le bruit du capteur et les trames en temps réel.
+• Calibration lumière sur papier blanc en 1 geste : Visez une feuille blanche pour neutraliser les ampoules LED chaudes ou incandescentes par adaptation de von Kries.
+• HUD d'accessibilité daltonisme : Filtres temps réel Protanopie, Deutéranopie et Tritanopie (shader AGSL sous Android 13+, ColorMatrix sous Android 8–12) plus noms simples et synthèse vocale TTS hors ligne.
+• Correspondance perceptuelle CIELAB ΔE2000 : Recherche instantanée dans les tables RAL Classic, CSS/Web et familles de peinture avec valeurs tabulaires HEX, RGB, HSL, OKLCH, CMYK et L*a*b*.
+• Mode rapide résistances et câbles : Réticule dédié aux résistances 4 bandes et paires torsadées.
+• Nuanciers locaux et mode photo : Enregistrez vos teintes dans Room et inspectez des photos même sans caméra.
+
+FONCTIONS PRO STUDIO & IA SUR L'APPAREIL
+• Segmentation sémantique de surface : Modèle TFLite local avec filtrage des reflets et ombres — touchez un mur, canapé, vêtement ou tableau pour isoler sa vraie couleur.
+• Extracteur de palette K-Means à 5 nuances CIELAB : Extrayez les palettes dominantes avec harmonies complémentaires, complémentaires adjacentes, triadiques, analogues et d'accent.
+• Cartes de comparaison multi-lumière : Comparez lumière du jour et ampoule intérieure côte à côte avec alerte ΔE2000 avant d'acheter la peinture.
+• Studio d'export hors ligne : Exportez vers SVG, variables CSS, Jetpack Compose Color.kt, Adobe ASE ou fiches PDF imprimables.
+• Aperçu transparent : Tous les outils Pro tournent 100 % sur l'appareil avec des offres Gratuit et Pro claires.
+
+ATOUTS NATIFS ANDROID
+• Tuile Paramètres rapides (« Œil Daltonien ») : Lancez la daltonisation en direct et la lecture vocale depuis n'importe quel écran.
+• Widget d'accueil Jetpack Glance : Épinglez jusqu'à 4 nuances avec codes HEX, état de calibration et lancement en 1 geste.
+• Cible de partage Android : Envoyez toute image depuis Galerie ou Navigateur vers l'inspecteur calibré.
+• Raccourcis d'application : Accès direct à Loupe couleur, HUD daltonisme ou Test résistances.
+
+VIE PRIVÉE & OPEN SOURCE
+• Zéro pub et zéro compte requis : toutes les fonctions optiques et IA tournent 100 % hors ligne sur l'appareil.
+• Kotlin & Jetpack Compose open source : les builds F-Droid / FOSS n'ont aucune permission INTERNET, aucune télémétrie et aucun Google Services.
+• Les builds Google Play proposent une connexion optionnelle Google ou E-mail pour sauvegarder nuanciers et préférences tout en gardant le laboratoire 100 % hors ligne.

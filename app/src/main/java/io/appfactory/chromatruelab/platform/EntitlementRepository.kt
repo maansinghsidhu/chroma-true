@@ -1,5 +1,7 @@
 package io.appfactory.chromatruelab.platform
 
+import androidx.annotation.StringRes
+import io.appfactory.chromatruelab.R
 import kotlinx.coroutines.flow.StateFlow
 
 enum class AppTier {
@@ -23,6 +25,34 @@ enum class BillingPlan(
     MONTHLY("chroma_pro_monthly", "Monthly", "$2.99", "per month", null),
     YEARLY("chroma_pro_yearly", "Yearly", "$19.99", "per year", "SAVE 44%"),
     LIFETIME("chroma_pro_lifetime", "Lifetime", "$39.99", "one-time", "BEST VALUE"),
+    ;
+
+    @get:StringRes
+    val titleRes: Int
+        get() =
+            when (this) {
+                MONTHLY -> R.string.plan_monthly_title
+                YEARLY -> R.string.plan_yearly_title
+                LIFETIME -> R.string.plan_lifetime_title
+            }
+
+    @get:StringRes
+    val cadenceRes: Int
+        get() =
+            when (this) {
+                MONTHLY -> R.string.plan_cadence_monthly
+                YEARLY -> R.string.plan_cadence_yearly
+                LIFETIME -> R.string.plan_cadence_lifetime
+            }
+
+    @get:StringRes
+    val highlightBadgeRes: Int?
+        get() =
+            when (this) {
+                MONTHLY -> null
+                YEARLY -> R.string.plan_yearly_badge
+                LIFETIME -> R.string.plan_lifetime_badge
+            }
 }
 
 /**

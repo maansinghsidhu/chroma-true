@@ -48,11 +48,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.data.local.ProjectBoardEntity
 import io.appfactory.chromatruelab.data.local.SwatchEntity
 import io.appfactory.chromatruelab.domain.model.MatchGrade
@@ -124,7 +126,7 @@ private fun BoardsListContent(
                 value = state.searchQuery,
                 onValueChange = viewModel::onSearchQueryChanged,
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                label = { Text("Search swatches by HEX, name, or RAL") },
+                label = { Text(stringResource(R.string.boards_search_label)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -137,11 +139,12 @@ private fun BoardsListContent(
             )
         }
         item {
+            val proExportFeature = stringResource(R.string.boards_pro_feature_export)
             ExportStudioCard(
                 tier = state.tier,
                 onExport = { fmt -> viewModel.exportSwatches(fmt, null) },
                 onPreviewPro = {
-                    viewModel.updateSheetOrStatus(proTitle = "Studio Board Export (SVG / CSS / ASE / PDF)")
+                    viewModel.updateSheetOrStatus(proTitle = proExportFeature)
                 },
             )
         }
@@ -149,7 +152,12 @@ private fun BoardsListContent(
             CreateBoardCard(onCreate = { name -> viewModel.createBoardFromLatest(name, "") })
         }
         if (state.boards.isNotEmpty()) {
-            item { Text("Project Boards (${state.boards.size})", style = MaterialTheme.typography.titleMedium) }
+            item {
+                Text(
+                    stringResource(R.string.boards_section_projects_format, state.boards.size),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
             items(state.boards, key = { "board_${it.id}" }) { board ->
                 BoardCard(
                     board = board,
@@ -159,7 +167,12 @@ private fun BoardsListContent(
                 )
             }
         }
-        item { Text("Saved Swatches (${state.swatches.size})", style = MaterialTheme.typography.titleMedium) }
+        item {
+            Text(
+                stringResource(R.string.boards_section_swatches_format, state.swatches.size),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
         if (state.swatches.isEmpty()) {
             item {
                 EmptySwatchesCard(
@@ -215,19 +228,14 @@ private fun SwatchBackupSyncCard(
                 Icon(leadIcon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     val title =
-                        if (state.authCapabilities.isSignInSupported) {
-                            "Cloud Swatch Backup"
-                        } else {
-                            "On-Device Room Vault"
-                        }
-                    val subtitle =
-                        when {
-                            !state.authCapabilities.isSignInSupported ->
-                                "${state.swatches.size} swatches · ${state.boards.size} boards stored locally"
-                            state.accountState is AccountState.SignedIn ->
-                                "${state.accountState.displayName} · ${state.syncState.status.label}"
-                            else -> "Optional cloud sync across your devices"
-                        }
+                        stringResource(
+                            if (state.authCapabilities.isSignInSupported) {
+                                R.string.boards_backup_cloud_title
+                            } else {
+                                R.string.boards_backup_local_title
+                            },
+                        )
+                    val subtitle = backupCardSubtitle(state)
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
@@ -253,11 +261,13 @@ private fun SwatchBackupSyncCard(
                 ) {
                     Text(
                         text =
-                        when {
-                            !signedIn -> "Sign In"
-                            isSyncing -> "Syncing..."
-                            else -> "Sync Now"
-                        },
+                        stringResource(
+                            when {
+                                !signedIn -> R.string.action_sign_in
+                                isSyncing -> R.string.boards_syncing
+                                else -> R.string.boards_btn_sync_now
+                            },
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -265,6 +275,15 @@ private fun SwatchBackupSyncCard(
             }
         }
     }
+}
+
+@Composable
+private fun backupCardSubtitle(state: BoardsUiState): String = when {
+    !state.authCapabilities.isSignInSupported ->
+        stringResource(R.string.boards_backup_local_count_format, state.swatches.size, state.boards.size)
+    state.accountState is AccountState.SignedIn ->
+        "${state.accountState.displayName} · ${stringResource(state.syncState.status.labelRes)}"
+    else -> stringResource(R.string.boards_backup_cloud_subtitle)
 }
 
 @Composable
@@ -277,7 +296,7 @@ private fun CreateBoardCard(onCreate: (String) -> Unit) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Create Project Board", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.boards_create_title), style = MaterialTheme.typography.titleMedium)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -286,7 +305,7 @@ private fun CreateBoardCard(onCreate: (String) -> Unit) {
                 OutlinedTextField(
                     value = newBoardName,
                     onValueChange = { newBoardName = it },
-                    label = { Text("Board name (e.g., Kitchen Trim)") },
+                    label = { Text(stringResource(R.string.boards_create_name_label)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
@@ -298,7 +317,7 @@ private fun CreateBoardCard(onCreate: (String) -> Unit) {
                     modifier = Modifier.heightIn(min = 52.dp),
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null)
-                    Text("Create", maxLines = 1)
+                    Text(stringResource(R.string.action_create), maxLines = 1)
                 }
             }
         }
@@ -331,15 +350,22 @@ private fun EmptySwatchesCard(
                     modifier = Modifier.size(24.dp),
                 )
                 Text(
-                    text = if (searchQuery.isNotBlank()) "No Matching Swatches" else "Your Swatch Vault Is Empty",
+                    text =
+                    stringResource(
+                        if (searchQuery.isNotBlank()) {
+                            R.string.boards_empty_search_title
+                        } else {
+                            R.string.boards_empty_vault_title
+                        },
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                 )
             }
             val message =
                 if (searchQuery.isNotBlank()) {
-                    "No saved swatches match \"${searchQuery.trim()}\". Try another HEX code, paint name, or RAL."
+                    stringResource(R.string.boards_empty_search_body_format, searchQuery.trim())
                 } else {
-                    "Sample any color in Studio and tap Save, then pin up to 4 swatches to your Home Widget."
+                    stringResource(R.string.boards_empty_vault_body)
                 }
             Text(
                 text = message,
@@ -353,7 +379,11 @@ private fun EmptySwatchesCard(
                 ) {
                     Icon(Icons.Outlined.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Open Live Studio", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        stringResource(R.string.boards_btn_open_studio),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -380,7 +410,7 @@ private fun ExportStudioCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Studio Board Export",
+                    text = stringResource(R.string.boards_export_title),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).padding(end = 8.dp),
                     maxLines = 1,
@@ -390,14 +420,18 @@ private fun ExportStudioCard(
             }
             if (tier == AppTier.FREE) {
                 Text(
-                    text = "Export swatch boards to SVG, CSS & Compose Color.kt, Adobe ASE, or Printable PDF cards.",
+                    text = stringResource(R.string.boards_export_free_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 FilledTonalButton(onClick = onPreviewPro, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Preview Pro Export Studio", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        stringResource(R.string.boards_btn_preview_export),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             } else {
                 FlowRow(
@@ -408,7 +442,7 @@ private fun ExportStudioCard(
                         OutlinedButton(onClick = { onExport(fmt) }, modifier = Modifier.heightIn(min = 48.dp)) {
                             Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(fmt.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(fmt.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -458,7 +492,10 @@ private fun BoardCard(
                     )
                 }
                 IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete board ${board.name}")
+                    Icon(
+                        Icons.Outlined.DeleteOutline,
+                        contentDescription = stringResource(R.string.boards_cd_delete_board_format, board.name),
+                    )
                 }
             }
             if (previewColors.isNotEmpty()) {
@@ -470,20 +507,22 @@ private fun BoardCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                val svgDesc = stringResource(R.string.boards_cd_export_svg_format, board.name)
+                val pdfDesc = stringResource(R.string.boards_cd_export_pdf_format, board.name)
                 OutlinedButton(
                     onClick = onExportSvg,
                     modifier =
                     Modifier.heightIn(min = 48.dp).semantics {
-                        contentDescription = "Export ${board.name} as SVG"
+                        contentDescription = svgDesc
                     },
-                ) { Text("SVG", maxLines = 1) }
+                ) { Text(stringResource(R.string.boards_btn_svg), maxLines = 1) }
                 FilledTonalButton(
                     onClick = onExportPdf,
                     modifier =
                     Modifier.heightIn(min = 48.dp).semantics {
-                        contentDescription = "Export ${board.name} as PDF"
+                        contentDescription = pdfDesc
                     },
-                ) { Text("PDF", maxLines = 1) }
+                ) { Text(stringResource(R.string.boards_btn_pdf), maxLines = 1) }
             }
         }
     }
@@ -545,12 +584,18 @@ private fun SavedSwatchRow(
                     }
                 Icon(
                     imageVector = Icons.Outlined.PushPin,
-                    contentDescription = if (swatch.pinnedOnWidget) "Unpin from Home Widget" else "Pin to Home Widget",
+                    contentDescription =
+                    stringResource(
+                        if (swatch.pinnedOnWidget) R.string.boards_cd_unpin_widget else R.string.boards_cd_pin_widget,
+                    ),
                     tint = tint,
                 )
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete swatch")
+                Icon(
+                    Icons.Outlined.DeleteOutline,
+                    contentDescription = stringResource(R.string.boards_cd_delete_swatch),
+                )
             }
         }
     }

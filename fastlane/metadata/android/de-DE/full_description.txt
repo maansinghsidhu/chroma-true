@@ -1,0 +1,32 @@
+ChromaTrue ist ein kalibrierter Offline-Kamera-Farbdetektor und Lackfarb-Abgleicher für naturgetreue Messgenauigkeit bei jedem Licht.
+Entwickelt als werbefreie Sehhilfe bei Farbsehschwäche, verbindet die App einen sofortigen Offline-RAL-Scanner mit gesprochenen Farbnamen und wahrnehmungsgetreuer CIELAB-Wissenschaft.
+Keine aggressiven Wochenabos und kein Registrierungszwang — nur eine unbestechliche optische Dunkelkammer in der Hosentasche. Farbmessung, Kalibrierung, Daltonisierung und KI-Oberflächensegmentierung laufen 100 % offline auf dem Gerät.
+
+WARUM CHROMATRUE ANDERS IST
+Viele Farb-Apps färben ihre Oberfläche ein und ignorieren Farbstiche, was Augen und Kamera täuscht. ChromaTrue rahmt den Sucher in neutralem 18-%-Carbongrau (und D65-Prüfpapier im hellen Modus), um Simultan-Kontrastfehler auszuschließen. Jede Trefferstufe kombiniert Farbe mit eindeutigen Formen (● EXACT, ◆ CLOSE, ▲ SHIFT, ✖ DISTANT).
+
+KOSTENLOSE FUNKTIONEN (100 % GRATIS, OHNE WERBUNG)
+• Live-CameraX-Optiklupe: Einstellbare Messblende (1px, 9px, 25px, 64px) mittelt Sensorrauschen und Rasterpunkte in Echtzeit.
+• 1-Tipp-Weißpapier-Kalibrierung: Auf ein weißes Blatt halten, um warmes LED- oder Glühlampenlicht per von-Kries-Adaption zu neutralisieren.
+• Barrierefreiheits-HUD für Farbsehschwäche: Echtzeit-Daltonisierung für Protanopie, Deuteranopie und Tritanopie (AGSL-Shader ab Android 13, ColorMatrix für Android 8–12) plus klare Farbnamen und Offline-Sprachausgabe (TTS).
+• Wahrnehmungs-Abgleich nach CIELAB ΔE2000: Sofortabgleich mit offenen RAL-Classic-, CSS/Web- und Lackfamilien-Tabellen samt HEX-, RGB-, HSL-, OKLCH-, CMYK- und L*a*b*-Werten.
+• Widerstands- & Aderprüfmodus: Spezielles Fadenkreuz für 4-Ring-Widerstände und verdrillte Adernpaare.
+• Lokale Farbmuster & Foto-Fallback: Muster offline in Room speichern und Galeriefotos ohne Kamera prüfen.
+
+PRO STUDIO & ON-DEVICE-KI-FUNKTIONEN
+• Semantische Oberflächen-Segmentierung: Lokale TFLite-Segmentierung mit Glanz- und Schattenfilter — tippe auf Wand, Sofa, Kleidung oder Bild, um die echte Flächenfarbe zu isolieren.
+• 5-Muster-CIELAB-K-Means-Palette: Extrahiere dominante Paletten samt Komplementär-, Split-Komplementär-, Triaden-, Analog- und Akzentvorschlägen.
+• Mehrfachlicht-Vergleichskarten: Vergleiche Tageslicht und warmes Innenlicht nebeneinander mit ΔE2000-Abweichungswarnung vor dem Farbkauf.
+• Offline-Export-Studio: Exportiere Tafeln als SVG, CSS-Variablen, Jetpack Compose Color.kt, Adobe ASE oder druckbare PDF-Karten.
+• Faire Vorschau: Alle Pro-Tools laufen 100 % lokal mit klaren Gratis- und Pro-Tarifen.
+
+NATIVE ANDROID-FUNKTIONEN
+• Schnelleinstellungen-Kachel („Farbenblind-Auge“): Live-Daltonisierung und Sprachausgabe von überall starten.
+• Jetpack-Glance-Widget: Bis zu 4 Projektmuster mit HEX-Code, Kalibrierstatus und 1-Tipp-Start anheften.
+• Android-Teilen-Ziel: Fotos aus Galerie oder Browser direkt an den kalibrierten Inspektor senden.
+• App-Verknüpfungen: Direktsprung zu Live-Farblupe, Farbenblind-HUD oder Widerstands-Prüfung.
+
+DATENSCHUTZ & OPEN SOURCE
+• Keine Werbung und kein Login-Zwang: Alle Gratis- und Pro-Optik/KI-Funktionen laufen 100 % offline auf dem Gerät.
+• Open Source in Kotlin & Jetpack Compose: F-Droid-/FOSS-Builds besitzen keine INTERNET-Berechtigung, keine Analyse und keine Google Services.
+• Google-Play-Builds bieten optionales Google- oder E-Mail-Backup für Muster und Einstellungen bei vollständig offline arbeitendem Farblabor.

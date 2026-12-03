@@ -1,0 +1,32 @@
+CromaTrue es un detector de color por cámara sin conexión y un igualador de pintura calibrado para ofrecer precisión real bajo cualquier iluminación.
+Diseñado como un asistente visual para daltonismo sin anuncios, combina un escáner instantáneo RAL sin conexión con nombres de color hablados y ciencia perceptual CIELAB.
+Sin suscripciones semanales abusivas ni registros obligatorios: solo un cuarto oscuro óptico imparcial en tu bolsillo. Toda medición, calibración, daltonización y segmentación IA de superficies se ejecuta 100 % sin conexión en el dispositivo y con cero anuncios.
+
+POR QUÉ CHROMATRUE ES DIFERENTE
+La mayoría de las apps tiñen la interfaz e ignoran las dominantes de luz, alterando lo que ven tus ojos y la cámara. CromaTrue enmarca el visor en un cuarto oscuro gris carbono neutro al 18 % (y papel de prueba D65 en modo claro) para juzgar colores sin sesgo de contraste simultáneo. Cada grado de coincidencia combina color y formas geométricas (● EXACT, ◆ CLOSE, ▲ SHIFT, ✖ DISTANT) para no depender solo del matiz.
+
+FUNCIONES GRATIS (100 % GRATIS, SIN ANUNCIOS)
+• Lupa óptica CameraX en vivo: Apertura ajustable (1px, 9px, 25px, 64px) que promedia el ruido del sensor y puntos de semitono en tiempo real.
+• Calibración de luz con papel blanco en 1 toque: Apunta a cualquier hoja blanca para neutralizar luces cálidas LED o incandescentes mediante adaptación von Kries.
+• HUD de accesibilidad para daltonismo: Filtros en tiempo real de Protanopía, Deuteranopía y Tritanopía (shader AGSL en Android 13+, ColorMatrix en Android 8–12) más nombres en lenguaje claro y voz TTS sin conexión.
+• Coincidencia perceptual CIELAB ΔE2000: Búsqueda instantánea en tablas abiertas RAL Classic, CSS/Web y familias de pintura con valores tabulares HEX, RGB, HSL, OKLCH, CMYK y L*a*b*.
+• Modo rápido de resistencias y cables: Retícula dedicada para resistencias de 4 bandas y cables de par trenzado.
+• Muestras locales y fotos offline: Guarda muestras en Room e inspecciona fotos de galería incluso sin cámara.
+
+FUNCIONES PRO STUDIO E IA EN EL DISPOSITIVO
+• Segmentación semántica de superficies: Segmentación TFLite local con filtrado de reflejos y sombras: toca una pared, sofá, prenda o cuadro para aislar su color real.
+• Extractor de paleta K-Means de 5 muestras CIELAB: Extrae paletas dominantes con sugerencias complementarias, complementarias divididas, triádicas, análogas y de acento.
+• Tarjetas de comparación multi-luz: Compara capturas con luz diurna frente a bombilla cálida lado a lado con alerta de cambio ΔE2000 antes de comprar pintura.
+• Estudio de exportación sin conexión: Exporta tableros a SVG, variables CSS, Jetpack Compose Color.kt, Adobe ASE o tarjetas PDF imprimibles.
+• Vista previa honesta: Todas las herramientas Pro se ejecutan 100 % en el dispositivo con planes Gratis y Pro transparentes.
+
+SUPERPODERES NATIVOS DE ANDROID
+• Mosaico de Ajustes Rápidos («Ojo Daltónico»): Abre daltonización en vivo y voz de color desde cualquier pantalla.
+• Widget de inicio Jetpack Glance: Fija hasta 4 muestras con códigos HEX, estado de calibración y lanzamiento en 1 toque.
+• Destino de compartir Android: Envía cualquier foto desde Galería o Navegador directo al inspector calibrado.
+• Accesos directos de app: Salta directo a Lupa en vivo, HUD Daltónico o Resistencias.
+
+PRIVACIDAD Y CÓDIGO ABIERTO
+• Cero anuncios y cero registro obligatorio: cada función óptica e IA funciona 100 % offline en el dispositivo.
+• Kotlin y Jetpack Compose de código abierto: las compilaciones F-Droid / FOSS tienen cero permiso INTERNET, cero analíticas y cero Google Services.
+• Las compilaciones Google Play admiten inicio de sesión opcional con Google o correo para respaldar tus muestras y preferencias manteniendo todo el laboratorio offline.

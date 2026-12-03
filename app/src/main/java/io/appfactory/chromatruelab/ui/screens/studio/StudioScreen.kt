@@ -51,6 +51,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +61,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.domain.color.DaltonizationShaders
 import io.appfactory.chromatruelab.domain.model.DaltonizationMode
 import io.appfactory.chromatruelab.ui.components.CalibratedCameraPreview
@@ -117,7 +119,7 @@ fun StudioScreen(
             photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         } catch (_: ActivityNotFoundException) {
             coroutineScope.launch {
-                snackbarHostState.showSnackbar("No photo picker available on this device")
+                snackbarHostState.showSnackbar(context.getString(R.string.studio_error_no_photo_picker))
             }
         }
     }
@@ -332,6 +334,8 @@ private fun LoadedPhotoViewport(
         }
     val overlayNormX = mapFitAxisToOverlay(state.tapNormX, fitBounds.left, fitBounds.width, containerSize.width)
     val overlayNormY = mapFitAxisToOverlay(state.tapNormY, fitBounds.top, fitBounds.height, containerSize.height)
+    val photoStageDesc = stringResource(R.string.studio_cd_photo_stage)
+    val sampleCenterLabel = stringResource(R.string.studio_action_sample_photo_center)
     Box(
         modifier =
         modifier
@@ -340,8 +344,8 @@ private fun LoadedPhotoViewport(
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
             .onSizeChanged { containerSize = it }
             .semantics {
-                contentDescription = "Photo inspection stage, tap anywhere to sample color"
-                onClick(label = "Sample photo center pixel") {
+                contentDescription = photoStageDesc
+                onClick(label = sampleCenterLabel) {
                     onTapViewport(0.5f, 0.5f)
                     true
                 }
@@ -358,7 +362,7 @@ private fun LoadedPhotoViewport(
     ) {
         Image(
             bitmap = photo.asImageBitmap(),
-            contentDescription = "Loaded photo for calibrated color inspection",
+            contentDescription = stringResource(R.string.studio_cd_loaded_photo),
             contentScale = ContentScale.Fit,
             colorFilter = colorFilter,
             modifier = Modifier.fillMaxSize(),
@@ -376,7 +380,7 @@ private fun LoadedPhotoViewport(
             modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).heightIn(min = 48.dp),
         ) {
             Icon(Icons.Outlined.Close, contentDescription = null)
-            Text("Live Camera")
+            Text(stringResource(R.string.studio_btn_live_camera))
         }
     }
 }
@@ -427,6 +431,8 @@ private fun LiveCameraViewport(
         onDispose { onPreviewViewDisposed() }
     }
     val bestArgb = state.sampledColor.bestMatch?.entry?.argb ?: state.sampledColor.calibratedArgb
+    val liveStageDesc = stringResource(R.string.studio_cd_live_camera_stage)
+    val sampleCenterLabel = stringResource(R.string.studio_action_sample_camera_center)
     Box(
         modifier =
         modifier
@@ -434,8 +440,8 @@ private fun LiveCameraViewport(
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
             .semantics {
-                contentDescription = "Live calibrated camera stage, tap anywhere to sample color"
-                onClick(label = "Sample camera center pixel") {
+                contentDescription = liveStageDesc
+                onClick(label = sampleCenterLabel) {
                     onTapViewport(0.5f, 0.5f)
                     true
                 }
@@ -480,7 +486,7 @@ private fun LiveCameraViewport(
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 Text(
-                    text = "${state.daltonizationMode.glyph} ${state.daltonizationMode.title}",
+                    text = "${state.daltonizationMode.glyph} ${stringResource(state.daltonizationMode.titleRes)}",
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )

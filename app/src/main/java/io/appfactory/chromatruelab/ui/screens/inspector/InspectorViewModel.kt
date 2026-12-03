@@ -8,6 +8,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import io.appfactory.chromatruelab.AppContainer
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.data.local.MultiLightComparisonEntity
 import io.appfactory.chromatruelab.domain.color.ChromaticAdaptation
 import io.appfactory.chromatruelab.domain.color.ColorCatalogRepository
@@ -21,6 +22,7 @@ import io.appfactory.chromatruelab.domain.model.SampledColorInfo
 import io.appfactory.chromatruelab.domain.model.SurfaceExtractionResult
 import io.appfactory.chromatruelab.domain.model.WhiteBalanceCalibration
 import io.appfactory.chromatruelab.domain.vision.SurfacePaletteEngine
+import io.appfactory.chromatruelab.platform.AppLocaleManager
 import io.appfactory.chromatruelab.platform.AppTier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -211,10 +213,14 @@ class InspectorViewModel(
     }
 
     fun lockLight(isLightA: Boolean) {
-        if (!requirePro("Multi-Light Comparison Cards")) return
+        if (!requirePro(localizedString(R.string.inspector_pro_feature_multilight))) return
         val s = _uiState.value.sample
-        val prefix = if (isLightA) "Daylight" else "Warm Bulb"
-        val endpoint = MultiLightEndpoint("$prefix (${lastCctKelvin}K)", s.calibratedArgb, s.hex, lastCctKelvin)
+        val label =
+            localizedString(
+                if (isLightA) R.string.inspector_light_daylight_format else R.string.inspector_light_warm_bulb_format,
+                lastCctKelvin,
+            )
+        val endpoint = MultiLightEndpoint(label, s.calibratedArgb, s.hex, lastCctKelvin)
         val nextA = if (isLightA) endpoint else _uiState.value.lightA
         val nextB = if (isLightA) _uiState.value.lightB else endpoint
         InspectorStatePersistence.saveEndpoint(savedStateHandle, if (isLightA) KEY_LIGHT_A else KEY_LIGHT_B, endpoint)
@@ -231,7 +237,7 @@ class InspectorViewModel(
         val state = _uiState.value
         val a = state.lightA
         val b = state.lightB
-        if (requirePro("Multi-Light Comparison Cards") && a != null && b != null) {
+        if (requirePro(localizedString(R.string.inspector_pro_feature_multilight)) && a != null && b != null) {
             val de =
                 state.liveShiftDeltaE
                     ?: DeltaE2000.compute(ColorScience.argbToLab(a.argb), ColorScience.argbToLab(b.argb))
@@ -250,13 +256,22 @@ class InspectorViewModel(
                             createdAtMs = System.currentTimeMillis(),
                         ),
                     )
-                    _uiState.update { it.copy(statusMessage = "Saved Multi-Light Card (ΔE ${"%.1f".format(de)})") }
+                    _uiState.update {
+                        it.copy(
+                            statusMessage =
+                            localizedString(R.string.inspector_msg_saved_pair_format, "%.1f".format(de)),
+                        )
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: SQLiteException) {
-                    _uiState.update { it.copy(statusMessage = "Database error saving Multi-Light Card") }
+                    _uiState.update {
+                        it.copy(statusMessage = localizedString(R.string.inspector_msg_save_pair_db_error))
+                    }
                 } catch (_: IllegalStateException) {
-                    _uiState.update { it.copy(statusMessage = "Unable to save Multi-Light Card") }
+                    _uiState.update {
+                        it.copy(statusMessage = localizedString(R.string.inspector_msg_save_pair_error))
+                    }
                 }
             }
         }
@@ -269,9 +284,9 @@ class InspectorViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: SQLiteException) {
-                _uiState.update { it.copy(statusMessage = "Database error deleting comparison") }
+                _uiState.update { it.copy(statusMessage = localizedString(R.string.inspector_msg_delete_db_error)) }
             } catch (_: IllegalStateException) {
-                _uiState.update { it.copy(statusMessage = "Unable to delete comparison") }
+                _uiState.update { it.copy(statusMessage = localizedString(R.string.inspector_msg_delete_error)) }
             }
         }
     }
@@ -279,8 +294,18 @@ class InspectorViewModel(
     fun unlockProPreview() {
         viewModelScope.launch {
             container.entitlementRepository.setPreviewTier(AppTier.PRO)
-            _uiState.update { it.copy(showProSheetFor = null, statusMessage = "Pro Preview active") }
+            _uiState.update {
+                it.copy(showProSheetFor = null, statusMessage = localizedString(R.string.inspector_msg_pro_active))
+            }
         }
+    }
+
+    private fun localizedString(
+        resId: Int,
+        vararg args: Any,
+    ): String {
+        val ctx = AppLocaleManager.wrapContext(container.appContext)
+        return if (args.isEmpty()) ctx.getString(resId) else ctx.getString(resId, *args)
     }
 
     fun setProSheet(featureTitle: String?) {

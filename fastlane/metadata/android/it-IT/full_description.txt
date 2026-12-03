@@ -1,0 +1,32 @@
+CromaTrue è un rilevatore di colore con fotocamera offline e un abbinatore di vernici calibrato per offrire precisione reale con qualsiasi luce.
+Progettato come assistente per il daltonismo senza pubblicità, unisce uno scanner RAL istantaneo offline ai nomi vocali e alla scienza percettiva CIELAB.
+Nessun abbonamento settimanale aggressivo e nessuna registrazione obbligatoria: solo una camera oscura ottica neutra in tasca. Misurazione, calibrazione, daltonizzazione e segmentazione IA girano al 100% offline sul dispositivo senza pubblicità.
+
+PERCHÉ CHROMATRUE È DIVERSO
+Molte app colorano l'interfaccia e ignorano le dominanti di luce, falsando ciò che vedi. CromaTrue incornicia il mirino in un grigio neutro 18% (e carta di prova D65 in modalità chiara) per valutare i colori senza bias di contrasto simultaneo. Ogni livello abbina il colore a forme geometriche distinte (● EXACT, ◆ CLOSE, ▲ SHIFT, ✖ DISTANT).
+
+FUNZIONI GRATUITE (100% GRATIS, ZERO PUB)
+• Lente ottica CameraX live: Apertura regolabile (1px, 9px, 25px, 64px) che media rumore del sensore e retini in tempo reale.
+• Calibrazione carta bianca in 1 tocco: Punta su un foglio bianco per neutralizzare luci LED calde o alogene tramite adattamento von Kries.
+• HUD accessibilità daltonismo: Filtri live per Protanopia, Deuteranopia e Tritanopia (shader AGSL su Android 13+, ColorMatrix su Android 8–12) con nomi chiari e sintesi vocale TTS offline.
+• Abbinamento percettivo CIELAB ΔE2000: Ricerca istantanea su tabelle aperte RAL Classic, CSS/Web e famiglie di vernici con valori tabulari HEX, RGB, HSL, OKLCH, CMYK e L*a*b*.
+• Modalità rapida resistori e cavi: Mirino dedicato per resistori a 4 bande e doppini intrecciati.
+• Campioni locali e foto offline: Salva campioni in Room e analizza foto dalla galleria anche senza fotocamera.
+
+FUNZIONI PRO STUDIO & IA SUL DISPOSITIVO
+• Segmentazione semantica delle superfici: Modello TFLite locale con filtro riflessi e ombre: tocca un muro, divano, capo o quadro per isolare il vero colore della superficie.
+• Estrattore palette K-Means a 5 campioni CIELAB: Estrai palette dominanti con suggerimenti complementari, complementari divisi, triadici, analoghi e d'accento.
+• Schede confronto multi-luce: Confronta luce diurna e lampadina calda affiancate con avviso di scostamento ΔE2000 prima di comprare la vernice.
+• Studio di esportazione offline: Esporta in SVG, variabili CSS, Jetpack Compose Color.kt, Adobe ASE o PDF stampabili.
+• Anteprima trasparente: Tutti gli strumenti Pro girano 100% sul dispositivo con piani Gratis e Pro chiari.
+
+SUPERPOTERI NATIVI ANDROID
+• Riquadro Impostazioni rapide ("Occhio Daltonico"): Avvia daltonizzazione live e lettura vocale da qualsiasi schermata.
+• Widget home Jetpack Glance: Fissa fino a 4 campioni con codice HEX, stato calibrazione e avvio in 1 tocco.
+• Destinazione Condivisione Android: Invia qualsiasi foto da Galleria o Browser all'ispettore calibrato.
+• Scorciatoie app: Accesso diretto a Lente live, HUD Daltonismo o Verifica Resistori.
+
+PRIVACY & OPEN SOURCE
+• Zero pub e zero account obbligatorio: tutte le funzioni ottiche e IA girano 100% offline sul dispositivo.
+• Kotlin & Jetpack Compose open source: le build F-Droid / FOSS non hanno permesso INTERNET, nessuna analisi e nessun Google Services.
+• Le build Google Play supportano l'accesso opzionale con Google o Email per il backup cloud dei campioni lasciando il laboratorio interamente offline.

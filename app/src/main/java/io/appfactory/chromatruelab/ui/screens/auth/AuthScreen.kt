@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -69,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.platform.AuthProvider
 import io.appfactory.chromatruelab.ui.theme.ChromaTabularMetricStyle
 import kotlin.math.cos
@@ -102,26 +104,7 @@ fun AuthScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = if (state.mode == AuthMode.REAUTH) "Verify Account" else "Cloud Backup",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onContinueOffline, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors =
-                TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
-        },
+        topBar = { AuthTopBar(isReauth = state.mode == AuthMode.REAUTH, onBack = onContinueOffline) },
     ) { innerPadding ->
         Box(
             modifier =
@@ -150,7 +133,14 @@ fun AuthScreen(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("auth_continue_offline"),
                 ) {
                     Text(
-                        text = if (state.mode == AuthMode.REAUTH) "Cancel Deletion" else "Continue Offline (Not Now)",
+                        text =
+                        stringResource(
+                            if (state.mode == AuthMode.REAUTH) {
+                                R.string.auth_btn_cancel_deletion
+                            } else {
+                                R.string.auth_btn_continue_offline
+                            },
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -159,6 +149,38 @@ fun AuthScreen(
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AuthTopBar(
+    isReauth: Boolean,
+    onBack: () -> Unit,
+) {
+    TopAppBar(
+        title = {
+            Text(
+                text =
+                stringResource(
+                    if (isReauth) R.string.auth_topbar_verify else R.string.auth_topbar_cloud_backup,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                )
+            }
+        },
+        colors =
+        TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+        ),
+    )
 }
 
 @Composable
@@ -171,24 +193,24 @@ private fun AuthBrandHero(mode: AuthMode) {
         OpticalPrismEmblem(modifier = Modifier.size(96.dp))
         Text(
             text =
-            when (mode) {
-                AuthMode.SIGN_IN -> "Sync Your Color Vault"
-                AuthMode.CREATE_ACCOUNT -> "Create Free Cloud Account"
-                AuthMode.REAUTH -> "Confirm Your Identity"
-            },
+            stringResource(
+                when (mode) {
+                    AuthMode.SIGN_IN -> R.string.auth_hero_sign_in
+                    AuthMode.CREATE_ACCOUNT -> R.string.auth_hero_create
+                    AuthMode.REAUTH -> R.string.auth_hero_reauth
+                },
+            ),
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
         )
         Text(
             text =
-            when (mode) {
-                AuthMode.REAUTH ->
-                    "For your security, verify your sign-in before permanently deleting " +
-                        "your cloud account and synced backups."
-                else ->
-                    "Back up saved swatches, project boards, and calibration defaults across devices. " +
-                        "Live color tools always work 100% offline."
-            },
+            stringResource(
+                when (mode) {
+                    AuthMode.REAUTH -> R.string.auth_hero_reauth_desc
+                    else -> R.string.auth_hero_offline_desc
+                },
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -202,10 +224,11 @@ private fun OpticalPrismEmblem(modifier: Modifier = Modifier) {
     val tertiary = MaterialTheme.colorScheme.tertiary
     val surface = MaterialTheme.colorScheme.surfaceContainerHigh
     val outline = MaterialTheme.colorScheme.outline
+    val emblemDesc = stringResource(R.string.auth_cd_prism_emblem)
     Box(
         modifier =
         modifier.semantics {
-            contentDescription = "ChromaTrue calibrated optical prism emblem"
+            contentDescription = emblemDesc
         },
         contentAlignment = Alignment.Center,
     ) {
@@ -283,7 +306,7 @@ private fun AuthBanners(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.WarningAmber,
-                    contentDescription = "Authentication alert",
+                    contentDescription = stringResource(R.string.auth_cd_alert),
                     tint = MaterialTheme.colorScheme.onErrorContainer,
                 )
                 Text(
@@ -349,7 +372,10 @@ private fun AuthActionCard(
                         Spacer(Modifier.width(8.dp))
                     }
                     Text(
-                        text = if (isReauth) "Verify with Google" else "Continue with Google",
+                        text =
+                        stringResource(
+                            if (isReauth) R.string.auth_btn_verify_google else R.string.auth_btn_continue_google,
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -363,7 +389,7 @@ private fun AuthActionCard(
                 ) {
                     HorizontalDivider(modifier = Modifier.weight(1f))
                     Text(
-                        text = "OR",
+                        text = stringResource(R.string.auth_divider_or),
                         style = ChromaTabularMetricStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -394,13 +420,21 @@ private fun EmailPasswordFormSection(
                 selected = state.mode == AuthMode.SIGN_IN,
                 onClick = { viewModel.switchSignInOrCreate(createAccount = false) },
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("auth_mode_sign_in"),
-                label = { Text("Sign In", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = {
+                    Text(stringResource(R.string.action_sign_in), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
             )
             FilterChip(
                 selected = isCreate,
                 onClick = { viewModel.switchSignInOrCreate(createAccount = true) },
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("auth_mode_create"),
-                label = { Text("Create Account", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = {
+                    Text(
+                        stringResource(R.string.auth_mode_create_account),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
             )
         }
     }
@@ -421,7 +455,7 @@ private fun EmailPasswordFields(
         OutlinedTextField(
             value = state.displayName,
             onValueChange = viewModel::updateDisplayName,
-            label = { Text("Name (Optional)") },
+            label = { Text(stringResource(R.string.auth_field_name_optional)) },
             singleLine = true,
             enabled = !state.isLoading,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -432,7 +466,7 @@ private fun EmailPasswordFields(
     OutlinedTextField(
         value = state.email,
         onValueChange = viewModel::updateEmail,
-        label = { Text("Email Address") },
+        label = { Text(stringResource(R.string.auth_field_email)) },
         singleLine = true,
         enabled = !state.isLoading && !isReauth,
         keyboardOptions =
@@ -446,7 +480,7 @@ private fun EmailPasswordFields(
     OutlinedTextField(
         value = state.password,
         onValueChange = viewModel::updatePassword,
-        label = { Text("Password") },
+        label = { Text(stringResource(R.string.auth_field_password)) },
         singleLine = true,
         enabled = !state.isLoading,
         visualTransformation =
@@ -460,7 +494,10 @@ private fun EmailPasswordFields(
                     } else {
                         Icons.Outlined.Visibility
                     },
-                    contentDescription = if (state.isPasswordVisible) "Hide password" else "Show password",
+                    contentDescription =
+                    stringResource(
+                        if (state.isPasswordVisible) R.string.auth_cd_hide_password else R.string.auth_cd_show_password,
+                    ),
                 )
             }
         },
@@ -487,7 +524,7 @@ private fun EmailPasswordSubmitSection(
                 enabled = !state.isLoading,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("auth_forgot_password"),
             ) {
-                Text("Forgot Password?", maxLines = 1)
+                Text(stringResource(R.string.auth_btn_forgot_password), maxLines = 1)
             }
         }
     }
@@ -516,11 +553,13 @@ private fun EmailPasswordSubmitSection(
             Spacer(Modifier.width(6.dp))
         }
         val ctaLabel =
-            when (state.mode) {
-                AuthMode.SIGN_IN -> "Sign In with Email"
-                AuthMode.CREATE_ACCOUNT -> "Create Account"
-                AuthMode.REAUTH -> "Verify & Delete Permanently"
-            }
+            stringResource(
+                when (state.mode) {
+                    AuthMode.SIGN_IN -> R.string.auth_btn_sign_in_email
+                    AuthMode.CREATE_ACCOUNT -> R.string.auth_mode_create_account
+                    AuthMode.REAUTH -> R.string.auth_btn_verify_delete
+                },
+            )
         Text(ctaLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 
@@ -529,7 +568,7 @@ private fun EmailPasswordSubmitSection(
         horizontalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "Encrypted transit · Isolated ChromaTrue cloud storage",
+            text = stringResource(R.string.auth_footer_security),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

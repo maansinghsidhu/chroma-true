@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.domain.model.MatchGrade
 import io.appfactory.chromatruelab.ui.theme.ChromaTabularMetricStyle
 
@@ -42,8 +44,10 @@ fun DeltaEBadge(
 ) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val (containerColor, contentColor) = badgePaletteFor(grade, dark)
-    val text = "${grade.glyph} ${grade.label} ΔE ${"%.1f".format(deltaE)}"
-    val semanticsDesc = "Match grade ${grade.label}, Delta E ${"%.1f".format(deltaE)}"
+    val gradeLabel = stringResource(grade.labelRes)
+    val formattedDeltaE = "%.1f".format(deltaE)
+    val text = stringResource(R.string.delta_e_badge_format, grade.glyph, gradeLabel, formattedDeltaE)
+    val semanticsDesc = stringResource(R.string.cd_delta_e_badge_format, gradeLabel, formattedDeltaE)
     Surface(
         modifier = modifier.semantics { contentDescription = semanticsDesc },
         shape = RoundedCornerShape(8.dp),
@@ -157,7 +161,7 @@ fun ProInstrumentBadge(
     isProActive: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val label = if (isProActive) "◆ PRO ACTIVE" else "◆ PRO"
+    val label = stringResource(if (isProActive) R.string.pro_badge_active else R.string.pro_badge_free)
     val bg =
         if (isProActive) {
             MaterialTheme.colorScheme.primaryContainer

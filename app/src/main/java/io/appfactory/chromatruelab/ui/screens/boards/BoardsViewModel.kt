@@ -2,6 +2,7 @@ package io.appfactory.chromatruelab.ui.screens.boards
 
 import android.content.Context
 import android.database.sqlite.SQLiteException
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -10,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.room.withTransaction
 import io.appfactory.chromatruelab.AppContainer
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.data.local.ProjectBoardEntity
 import io.appfactory.chromatruelab.data.local.SwatchEntity
 import io.appfactory.chromatruelab.domain.color.ColorCatalogRepository
@@ -17,6 +19,7 @@ import io.appfactory.chromatruelab.domain.export.ExportStudioEngine
 import io.appfactory.chromatruelab.domain.export.ExportSwatchItem
 import io.appfactory.chromatruelab.domain.model.LabColor
 import io.appfactory.chromatruelab.platform.AccountState
+import io.appfactory.chromatruelab.platform.AppLocaleManager
 import io.appfactory.chromatruelab.platform.AppTier
 import io.appfactory.chromatruelab.platform.AuthCapabilities
 import io.appfactory.chromatruelab.platform.ChromaShareFileHelper
@@ -44,6 +47,17 @@ enum class ExportFormat(
     CSS_COMPOSE("CSS & Color.kt", "txt", "text/plain"),
     ADOBE_ASE("Adobe ASE", "ase", "application/octet-stream"),
     PDF_PRINT("Printable PDF", "pdf", "application/pdf"),
+    ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                SVG -> R.string.export_svg_board
+                CSS_COMPOSE -> R.string.export_css_compose
+                ADOBE_ASE -> R.string.export_adobe_ase
+                PDF_PRINT -> R.string.export_printable_pdf
+            }
 }
 
 data class BoardsUiState(
@@ -124,7 +138,9 @@ class BoardsViewModel(
 
     fun inspectSwatch(swatch: SwatchEntity) {
         container.activeColorSession.updateSample(ColorCatalogRepository.analyzeColor(swatch.calibratedArgb))
-        _uiState.update { it.copy(statusMessage = "Loaded ${swatch.plainName} into Inspector") }
+        _uiState.update {
+            it.copy(statusMessage = localizedString(R.string.boards_msg_loaded_inspector_format, swatch.plainName))
+        }
     }
 
     fun toggleWidgetPin(swatch: SwatchEntity) {
@@ -139,14 +155,18 @@ class BoardsViewModel(
                 }
                 container.swatchDao.setSwatchPinned(swatch.id, targetPinned)
                 ChromaWidgetUpdater.refreshAll(appContext)
-                val msg = if (targetPinned) "Pinned ${swatch.hex} to Home Widget" else "Unpinned ${swatch.hex}"
+                val msg =
+                    localizedString(
+                        if (targetPinned) R.string.boards_msg_pinned_format else R.string.boards_msg_unpinned_format,
+                        swatch.hex,
+                    )
                 _uiState.update { it.copy(statusMessage = msg) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: SQLiteException) {
-                _uiState.update { it.copy(statusMessage = "Database error updating pinned swatch") }
+                _uiState.update { it.copy(statusMessage = localizedString(R.string.boards_msg_pin_db_error)) }
             } catch (_: IllegalStateException) {
-                _uiState.update { it.copy(statusMessage = "Unable to update pinned swatch") }
+                _uiState.update { it.copy(statusMessage = localizedString(R.string.boards_msg_pin_error)) }
             }
         }
     }
@@ -159,9 +179,9 @@ class BoardsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: SQLiteException) {
-                _uiState.update { it.copy(statusMessage = "Database error deleting swatch") }
+                _uiState.update { it.copy(statusMessage = localizedString(R.string.boards_msg_delete_swatch_db_error)) }
             } catch (_: IllegalStateException) {
-                _uiState.update { it.copy(statusMessage = "Unable to delete swatch") }
+                _uiState.update { it.copy(statusMessage = localizedString(R.string.boards_msg_delete_swatch_error)) }
             }
         }
     }
@@ -172,7 +192,11 @@ class BoardsViewModel(
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val boardTitle = name.trim().ifBlank { "Room Palette ${_uiState.value.boards.size + 1}" }
+                val boardTitle =
+                    name.trim().ifBlank {
+                        localizedString(R.string.boards_default_name_format, _uiState.value.boards.size + 1)
+                    }
+                val boardDesc = description.trim().ifBlank { localizedString(R.string.boards_default_desc) }
                 container.database.withTransaction {
                     val unboarded = container.swatchDao.getUnboardedSwatchesSync().take(5)
                     val fallbackSwatches =
@@ -187,7 +211,7 @@ class BoardsViewModel(
                         container.boardDao.insertBoard(
                             ProjectBoardEntity(
                                 name = boardTitle,
-                                description = description.trim().ifBlank { "Calibrated paint & palette board" },
+                                description = boardDesc,
                                 paletteHexesCsv = previewHexes,
                                 createdAtMs = System.currentTimeMillis(),
                             ),
@@ -196,13 +220,15 @@ class BoardsViewModel(
                         container.swatchDao.updateSwatch(sw.copy(boardId = boardId))
                     }
                 }
-                _uiState.update { it.copy(statusMessage = "Created board '$boardTitle'") }
+                _uiState.update {
+                    it.copy(statusMessage = localizedString(R.string.boards_msg_created_format, boardTitle))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: SQLiteException) {
-                _uiState.update { it.copy(statusMessage = "Database error creating project board") }
+                _uiState.update { it.copy(statusMessage = localizedString(R.string.boards_msg_create_db_error)) }
             } catch (_: IllegalStateException) {
-                _uiState.update { it.copy(statusMessage = "Unable to create project board") }
+                _uiState.update { it.copy(statusMessage = localizedString(R.string.boards_msg_create_error)) }
             }
         }
     }
@@ -214,9 +240,9 @@ class BoardsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: SQLiteException) {
-                _uiState.update { it.copy(statusMessage = "Database error deleting board") }
+                _uiState.update { it.copy(statusMessage = localizedString(R.string.boards_msg_delete_board_db_error)) }
             } catch (_: IllegalStateException) {
-                _uiState.update { it.copy(statusMessage = "Unable to delete board") }
+                _uiState.update { it.copy(statusMessage = localizedString(R.string.boards_msg_delete_board_error)) }
             }
         }
     }
@@ -225,17 +251,21 @@ class BoardsViewModel(
         format: ExportFormat,
         board: ProjectBoardEntity? = null,
     ) {
+        val formatLabel = localizedString(format.labelRes)
         if (_uiState.value.tier == AppTier.FREE) {
-            _uiState.update { it.copy(showProSheetFor = "Studio Swatch Board Export (${format.label})") }
+            _uiState.update {
+                it.copy(showProSheetFor = localizedString(R.string.boards_pro_feature_export_format, formatLabel))
+            }
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
-            val ok = BoardExportDispatcher.collectAndDispatch(appContext, container, format, board)
+            val localizedCtx = AppLocaleManager.wrapContext(appContext)
+            val ok = BoardExportDispatcher.collectAndDispatch(localizedCtx, container, format, board)
             val msg =
                 if (ok) {
-                    "Prepared ${format.label} export"
+                    localizedString(R.string.boards_msg_export_ok_format, formatLabel)
                 } else {
-                    "Unable to export ${format.label} (no share/PDF app or storage error)"
+                    localizedString(R.string.boards_msg_export_fail_format, formatLabel)
                 }
             _uiState.update { it.copy(statusMessage = msg) }
         }
@@ -247,8 +277,8 @@ class BoardsViewModel(
             val result = container.cloudSyncRepository.syncNow(account.uid)
             val msg =
                 result.fold(
-                    onSuccess = { sync -> sync.message ?: "Cloud backup synced" },
-                    onFailure = { err -> err.message ?: "Unable to sync right now" },
+                    onSuccess = { sync -> sync.message ?: localizedString(R.string.boards_msg_sync_ok) },
+                    onFailure = { err -> err.message ?: localizedString(R.string.boards_msg_sync_fail) },
                 )
             _uiState.update { it.copy(statusMessage = msg) }
         }
@@ -262,7 +292,9 @@ class BoardsViewModel(
         if (unlockPro) {
             viewModelScope.launch {
                 container.entitlementRepository.setPreviewTier(AppTier.PRO)
-                _uiState.update { it.copy(showProSheetFor = null, statusMessage = "Pro Preview unlocked") }
+                _uiState.update {
+                    it.copy(showProSheetFor = null, statusMessage = localizedString(R.string.studio_msg_pro_unlocked))
+                }
             }
         } else {
             _uiState.update { state ->
@@ -272,6 +304,14 @@ class BoardsViewModel(
                 )
             }
         }
+    }
+
+    private fun localizedString(
+        resId: Int,
+        vararg args: Any,
+    ): String {
+        val ctx = AppLocaleManager.wrapContext(appContext)
+        return if (args.isEmpty()) ctx.getString(resId) else ctx.getString(resId, *args)
     }
 
     class Factory(
@@ -318,7 +358,7 @@ private object BoardExportDispatcher {
                     fileName = "${slug}_board.svg",
                     mimeType = format.mimeType,
                     bytes = svg.toByteArray(StandardCharsets.UTF_8),
-                    chooserTitle = "Export SVG Swatch Board",
+                    chooserTitle = context.getString(R.string.boards_chooser_svg),
                 )
             }
             ExportFormat.CSS_COMPOSE -> {
@@ -328,7 +368,7 @@ private object BoardExportDispatcher {
                     fileName = "${slug}_tokens.txt",
                     mimeType = format.mimeType,
                     bytes = code.toByteArray(StandardCharsets.UTF_8),
-                    chooserTitle = "Export CSS & Compose Tokens",
+                    chooserTitle = context.getString(R.string.boards_chooser_css),
                 )
             }
             ExportFormat.ADOBE_ASE -> {
@@ -338,7 +378,7 @@ private object BoardExportDispatcher {
                     fileName = "${slug}_swatches.ase",
                     mimeType = format.mimeType,
                     bytes = aseBytes,
-                    chooserTitle = "Export Adobe Swatch Exchange (.ase)",
+                    chooserTitle = context.getString(R.string.boards_chooser_ase),
                 )
             }
             ExportFormat.PDF_PRINT -> {
@@ -347,7 +387,7 @@ private object BoardExportDispatcher {
                     context = context,
                     file = pdfFile,
                     mimeType = format.mimeType,
-                    chooserTitle = "Export Printable PDF Swatch Card",
+                    chooserTitle = context.getString(R.string.boards_chooser_pdf),
                 )
             }
         }

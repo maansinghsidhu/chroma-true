@@ -7,6 +7,7 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import io.appfactory.chromatruelab.MainActivity
+import io.appfactory.chromatruelab.R
 
 /**
  * Quick Settings Tile ("Color-Blind Eye") launching ChromaTrue directly into
@@ -15,11 +16,12 @@ import io.appfactory.chromatruelab.MainActivity
 class ColorBlindEyeTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
+        val localized = AppLocaleManager.wrapContext(this)
         qsTile?.apply {
             state = Tile.STATE_ACTIVE
-            label = "Color-Blind Eye"
+            label = localized.getString(R.string.tile_color_blind_eye)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                subtitle = "Live Namers"
+                subtitle = localized.getString(R.string.tile_subtitle_live_namers)
             }
             updateTile()
         }

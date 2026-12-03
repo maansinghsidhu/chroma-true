@@ -1,0 +1,8 @@
+ChromaTrue v1.0.0 — Lab Warna Terkalibrasi
+
+• Kaca pembesar CameraX (1px/9px/25px/64px) & cincin banding
+• Kalibrasi kertas putih 1-ketuk (von Kries)
+• Daltonisasi Protan/Deutan/Tritan langsung & suara TTS offline
+• Pencocokan CIELAB ΔE2000 RAL/CSS + retikel resistor
+• Pro: segmentasi AI di perangkat, palet 5 warna, multi-cahaya & ekspor SVG/CSS/ASE/PDF
+• Ubin cepat, widget Glance & Target Bagikan — 100% offline, nol iklan

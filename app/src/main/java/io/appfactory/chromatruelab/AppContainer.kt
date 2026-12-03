@@ -21,7 +21,7 @@ import io.appfactory.chromatruelab.platform.SurfaceSegmenterProvider
  * Lightweight manual dependency-injection container scoped to the application lifecycle.
  */
 class AppContainer(context: Context) {
-    private val appContext = context.applicationContext
+    val appContext: Context = context.applicationContext
 
     val database: ChromaDatabase by lazy { ChromaDatabase.getInstance(appContext) }
     val swatchDao: SwatchDao by lazy { database.swatchDao() }

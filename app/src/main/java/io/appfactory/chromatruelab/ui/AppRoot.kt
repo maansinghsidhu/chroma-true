@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,6 +47,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.appfactory.chromatruelab.AppContainer
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.SharedImageSignal
 import io.appfactory.chromatruelab.domain.model.AppThemeMode
 import io.appfactory.chromatruelab.ui.screens.auth.AuthMode
@@ -263,7 +265,7 @@ private fun ChromaBottomNavigationBar(
                 selected = currentRoute == dest.route,
                 onClick = { onSelect(dest) },
                 icon = { Icon(dest.icon, contentDescription = null) },
-                label = { Text(dest.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(stringResource(dest.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             )
         }
     }
@@ -284,7 +286,7 @@ private fun ChromaSideNavigationRail(
                 selected = currentRoute == dest.route,
                 onClick = { onSelect(dest) },
                 icon = { Icon(dest.icon, contentDescription = null) },
-                label = { Text(dest.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(stringResource(dest.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             )
         }
     }
@@ -305,6 +307,7 @@ private fun ChromaNavHost(
     subscriptionViewModel: SubscriptionViewModel,
     navigateToTab: (ChromaDestination) -> Unit,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val openAuth: () -> Unit = {
         if (isAuthSupported) {
@@ -364,11 +367,15 @@ private fun ChromaNavHost(
                 onContinueOffline = { navController.popBackStack() },
                 onAuthSucceeded = {
                     navController.popBackStack()
-                    scope.launch { snackbarHostState.showSnackbar("Signed in and cloud backup synced") }
+                    scope.launch {
+                        snackbarHostState.showSnackbar(context.getString(R.string.auth_snackbar_signed_in))
+                    }
                 },
                 onAccountDeletedAfterReauth = {
                     navController.popBackStack()
-                    scope.launch { snackbarHostState.showSnackbar("Cloud account deleted. Returned to offline mode.") }
+                    scope.launch {
+                        snackbarHostState.showSnackbar(context.getString(R.string.auth_snackbar_account_deleted))
+                    }
                 },
             )
         }

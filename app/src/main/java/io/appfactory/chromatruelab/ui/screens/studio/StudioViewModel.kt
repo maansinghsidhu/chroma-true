@@ -13,6 +13,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import io.appfactory.chromatruelab.AppContainer
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.data.local.SwatchEntity
 import io.appfactory.chromatruelab.domain.color.ChromaticAdaptation
 import io.appfactory.chromatruelab.domain.color.ColorCatalogRepository
@@ -27,6 +28,7 @@ import io.appfactory.chromatruelab.domain.model.SurfaceExtractionResult
 import io.appfactory.chromatruelab.domain.model.VisionFilterIntent
 import io.appfactory.chromatruelab.domain.model.WhiteBalanceCalibration
 import io.appfactory.chromatruelab.domain.session.createPlaceholderSample
+import io.appfactory.chromatruelab.platform.AppLocaleManager
 import io.appfactory.chromatruelab.platform.AppTier
 import io.appfactory.chromatruelab.platform.ChromaShareFileHelper
 import io.appfactory.chromatruelab.platform.ChromaWidgetUpdater
@@ -331,14 +333,16 @@ class StudioViewModel(
                     loadPhotoBitmap(decoded)
                 } else {
                     savedStateHandle.remove<String>(KEY_PENDING_PHOTO_URI)
-                    _uiState.update { it.copy(statusMessage = "Unable to decode selected image") }
+                    _uiState.update {
+                        it.copy(statusMessage = appContext.localizedString(R.string.studio_msg_decode_failed))
+                    }
                 }
             }
     }
 
     fun loadPhotoBitmap(bitmap: Bitmap) {
         if (!StudioBitmapSampler.isUsable(bitmap)) {
-            _uiState.update { it.copy(statusMessage = "Image has empty dimensions") }
+            _uiState.update { it.copy(statusMessage = appContext.localizedString(R.string.studio_msg_empty_image)) }
             return
         }
         photoRestoreJob?.cancel()
@@ -351,7 +355,7 @@ class StudioViewModel(
                 tapNormX = 0.5f,
                 tapNormY = 0.5f,
                 isFrozen = false,
-                statusMessage = "Photo loaded in calibrated studio",
+                statusMessage = appContext.localizedString(R.string.studio_msg_photo_loaded),
             )
         }
         photoPersistJob?.cancel()
@@ -398,7 +402,9 @@ class StudioViewModel(
     ) {
         val state = _uiState.value
         if (state.tier == AppTier.FREE) {
-            _uiState.update { it.copy(showProSheetFor = "Semantic Surface AI & 5-Swatch Extractor") }
+            _uiState.update {
+                it.copy(showProSheetFor = appContext.localizedString(R.string.studio_pro_feature_surface))
+            }
             return
         }
         val generation = ++surfaceExtractionGeneration
@@ -421,7 +427,7 @@ class StudioViewModel(
                                 isFrozen = current.isFrozen || freezeLiveFrame,
                                 sampledColor = result.trueSurfaceColor,
                                 surfaceExtraction = result,
-                                statusMessage = "Surface isolated cleanly",
+                                statusMessage = appContext.localizedString(R.string.studio_msg_surface_isolated),
                             )
                         }
                     }
@@ -429,11 +435,17 @@ class StudioViewModel(
                     throw e
                 } catch (_: IllegalStateException) {
                     if (generation == surfaceExtractionGeneration) {
-                        _uiState.update { it.copy(statusMessage = "Surface segmentation unavailable right now") }
+                        _uiState.update {
+                            it.copy(statusMessage = appContext.localizedString(R.string.studio_msg_surface_unavailable))
+                        }
                     }
                 } catch (_: IllegalArgumentException) {
                     if (generation == surfaceExtractionGeneration) {
-                        _uiState.update { it.copy(statusMessage = "Unable to inspect selected surface region") }
+                        _uiState.update {
+                            it.copy(
+                                statusMessage = appContext.localizedString(R.string.studio_msg_surface_invalid_region),
+                            )
+                        }
                     }
                 } catch (
                     // Guard unexpected TFLite/MediaPipe native extraction errors without swallowing cancellation
@@ -441,7 +453,9 @@ class StudioViewModel(
                     _: RuntimeException,
                 ) {
                     if (generation == surfaceExtractionGeneration) {
-                        _uiState.update { it.copy(statusMessage = "Unable to isolate surface from frame") }
+                        _uiState.update {
+                            it.copy(statusMessage = appContext.localizedString(R.string.studio_msg_surface_error))
+                        }
                     }
                 } finally {
                     if (generation == surfaceExtractionGeneration) {
@@ -543,28 +557,33 @@ class StudioViewModel(
                 viewModelScope.launch {
                     container.preferencesRepository.saveCalibration(cal)
                     ChromaWidgetUpdater.refreshAll(appContext)
-                    _uiState.update { it.copy(statusMessage = "White-paper calibrated (${cal.estimatedCctKelvin}K)") }
+                    val msg = appContext.localizedString(R.string.studio_msg_calibrated_format, cal.estimatedCctKelvin)
+                    _uiState.update { it.copy(statusMessage = msg) }
                 }
             }
             StudioAction.CLEAR_CALIBRATION ->
                 viewModelScope.launch {
                     container.preferencesRepository.clearCalibration()
                     ChromaWidgetUpdater.refreshAll(appContext)
-                    _uiState.update { it.copy(statusMessage = "Reset to auto camera white balance") }
+                    val msg = appContext.localizedString(R.string.studio_msg_cal_reset)
+                    _uiState.update { it.copy(statusMessage = msg) }
                 }
             StudioAction.CYCLE_APERTURE ->
                 StudioActionHelpers.cycleAperture(state, _uiState, container, viewModelScope)
             StudioAction.SAVE_SWATCH ->
                 viewModelScope.launch(Dispatchers.IO) {
-                    val msg = StudioBitmapSampler.saveSwatch(container, state)
+                    val msg = StudioBitmapSampler.saveSwatch(appContext, container, state)
                     _uiState.update { it.copy(statusMessage = msg) }
                 }
             StudioAction.SHOW_PRO_SURFACE ->
-                _uiState.update { it.copy(showProSheetFor = "Semantic Surface AI & 5-Swatch Extractor") }
+                _uiState.update {
+                    it.copy(showProSheetFor = appContext.localizedString(R.string.studio_pro_feature_surface))
+                }
             StudioAction.UNLOCK_PRO ->
                 viewModelScope.launch {
                     container.entitlementRepository.setPreviewTier(AppTier.PRO)
-                    _uiState.update { it.copy(showProSheetFor = null, statusMessage = "Pro Preview unlocked") }
+                    val msg = appContext.localizedString(R.string.studio_msg_pro_unlocked)
+                    _uiState.update { it.copy(showProSheetFor = null, statusMessage = msg) }
                 }
             else -> Unit
         }
@@ -786,9 +805,11 @@ private object StudioBitmapSampler {
     }
 
     suspend fun saveSwatch(
+        appContext: Context,
         container: AppContainer,
         state: StudioUiState,
     ): String {
+        val locCtx = AppLocaleManager.wrapContext(appContext)
         val sample = state.sampledColor
         val best = sample.bestMatch
         val tag = if (state.calibration.isCalibrated) "D65 ${state.calibration.estimatedCctKelvin}K" else "Auto"
@@ -812,13 +833,21 @@ private object StudioBitmapSampler {
                     createdAtMs = System.currentTimeMillis(),
                 ),
             )
-            "Saved ${sample.plainEnglishName} (${sample.hex})"
+            locCtx.getString(R.string.studio_msg_swatch_saved_format, sample.plainEnglishName, sample.hex)
         } catch (e: CancellationException) {
             throw e
         } catch (_: SQLiteException) {
-            "Database error while saving swatch"
+            locCtx.getString(R.string.studio_msg_swatch_save_db_error)
         } catch (_: IllegalStateException) {
-            "Unable to save swatch right now"
+            locCtx.getString(R.string.studio_msg_swatch_save_error)
         }
     }
+}
+
+private fun Context.localizedString(
+    resId: Int,
+    vararg args: Any,
+): String {
+    val ctx = AppLocaleManager.wrapContext(this)
+    return if (args.isEmpty()) ctx.getString(resId) else ctx.getString(resId, *args)
 }

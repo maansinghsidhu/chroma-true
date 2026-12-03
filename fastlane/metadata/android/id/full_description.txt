@@ -1,0 +1,32 @@
+ChromaTrue adalah detektor warna kamera offline dan pencocok warna cat terkalibrasi untuk akurasi nyata di bawah pencahayaan apa pun.
+Dirancang sebagai asisten kamera buta warna tanpa iklan, aplikasi ini memadukan pemindai RAL offline instan dengan penamaan suara serta sains perseptual CIELAB.
+Tanpa langganan mingguan menjebak dan tanpa kewajiban daftar—hanya studio kamar gelap optik netral di saku Anda. Pengukuran warna, kalibrasi, daltonisasi, dan segmentasi permukaan AI berjalan 100% offline di perangkat tanpa iklan.
+
+MENGAPA CHROMATRUE BERBEDA
+Sebagian besar aplikasi warna mewarnai antarmuka dan mengabaikan bias cahaya, sehingga mengaburkan penglihatan mata dan kamera. ChromaTrue membingkai jendela bidik dengan abu-abu karbon netral 18% (dan kertas uji siang D65 di mode terang) agar bebas bias kontras simultan. Setiap tingkat kecocokan memadukan warna dengan bentuk geometris jelas (● EXACT, ◆ CLOSE, ▲ SHIFT, ✖ DISTANT).
+
+FITUR GRATIS (100% GRATIS, TANPA IKLAN)
+• Kaca Pembesar Optik CameraX Live: Bukaan sampel dapat diatur (1px, 9px, 25px, 64px) untuk meratakan derau sensor dan titik halftone secara real-time.
+• Kalibrasi Cahaya Kertas Putih 1-Ketuk: Arahkan ke kertas putih untuk menetralkan lampu LED hangat atau pijar lewat adaptasi von Kries.
+• HUD Aksesibilitas Buta Warna: Filter langsung Protanopia, Deuteranopia, dan Tritanopia (shader AGSL di Android 13+, ColorMatrix di Android 8–12) plus nama warna jelas & suara TTS offline.
+• Pencocokan Perseptual CIELAB ΔE2000: Pencarian instan tabel RAL Classic, CSS/Web, dan keluarga cat dengan nilai tabular HEX, RGB, HSL, OKLCH, CMYK, dan L*a*b*.
+• Mode Cek Cepat Resistor & Kabel: Retikel khusus untuk resistor 4-gelang dan kabel twisted-pair.
+• Swatch Lokal & Fallback Foto: Simpan swatch di Room secara offline dan periksa foto galeri walau tanpa kamera.
+
+FITUR PRO STUDIO & AI DI PERANGKAT
+• Segmentasi Permukaan Semantik: Segmentasi TFLite lokal dengan penyaring silau dan bayangan—ketuk dinding, sofa, pakaian, atau lukisan untuk mengisolasi warna permukaan aslinya.
+• Ekstraktor Palet K-Means 5-Swatch CIELAB: Ekstrak palet dominan beserta saran komplementer, split-komplementer, triadik, analog, dan aksen.
+• Kartu Perbandingan Multi-Cahaya: Bandingkan hasil cahaya siang vs. lampu dalam ruangan berdampingan dengan peringatan pergeseran ΔE2000 sebelum membeli cat.
+• Studio Ekspor Offline: Ekspor ke SVG, variabel CSS, Jetpack Compose Color.kt, Adobe ASE, atau kartu PDF siap cetak.
+• Pratinjau Jujur: Semua alat Pro berjalan 100% di perangkat dengan paket Gratis & Pro yang jelas.
+
+KEUNGGULAN NATIVE ANDROID
+• Ubin Pengaturan Cepat ("Mata Buta Warna"): Buka daltonisasi live dan suara warna dari layar mana pun.
+• Widget Beranda Jetpack Glance: Sematkan hingga 4 swatch proyek beserta kode HEX, status kalibrasi, dan buka dalam 1 ketuk.
+• Target Bagikan Android: Kirim foto dari Galeri atau Browser langsung ke inspektor terkalibrasi.
+• Pintasan Aplikasi: Lompat langsung ke Kaca Pembesar Live, HUD Buta Warna, atau Cek Resistor.
+
+PRIVASI & SUMBER TERBUKA
+• Nol iklan dan nol wajib login: semua fitur optik dan AI Gratis maupun Pro berjalan 100% offline di perangkat.
+• Kotlin & Jetpack Compose open-source: build F-Droid / FOSS memiliki nol izin INTERNET, nol analitik, dan nol Google Services.
+• Build Google Play menyediakan login Google atau Email opsional untuk cadangan cloud swatch dan preferensi dengan lab warna tetap 100% offline.

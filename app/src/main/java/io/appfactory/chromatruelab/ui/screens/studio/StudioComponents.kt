@@ -60,11 +60,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.domain.model.DaltonizationMode
 import io.appfactory.chromatruelab.domain.model.ResistorDecodedResult
 import io.appfactory.chromatruelab.domain.model.ReticleMode
@@ -97,8 +99,14 @@ fun StudioTelemetryBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            val calLabel =
+                if (state.calibration.isCalibrated) {
+                    stringResource(R.string.cal_d65_format, state.calibration.estimatedCctKelvin)
+                } else {
+                    stringResource(R.string.cal_auto_awb)
+                }
             CalibrationPill(
-                label = state.calibration.label,
+                label = calLabel,
                 isCalibrated = state.calibration.isCalibrated,
                 onClick = { if (state.calibration.isCalibrated) onAction(StudioAction.CLEAR_CALIBRATION) },
             )
@@ -131,16 +139,18 @@ private fun CalibrationPill(
         } else {
             MaterialTheme.colorScheme.onSurface
         }
+    val cdText =
+        stringResource(
+            if (isCalibrated) R.string.studio_cd_cal_reset_format else R.string.studio_cd_cal_status_format,
+            label,
+        )
     Surface(
         modifier =
         Modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
             .let { mod -> if (isCalibrated) mod.clickable(onClick = onClick) else mod }
-            .semantics {
-                contentDescription =
-                    if (isCalibrated) "Calibration status $label, tap to reset" else "Calibration status $label"
-            },
+            .semantics { contentDescription = cdText },
         shape = RoundedCornerShape(10.dp),
         color = bg,
     ) {
@@ -168,9 +178,12 @@ private fun TelemetryActionIcons(
     onOpenPhotoPicker: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    val ttsDesc = if (state.isTtsAutoSpeak) "Disable spoken color cues" else "Enable spoken color cues"
-    val freezeDesc = if (state.isFrozen) "Resume live sampling" else "Freeze frame"
-    val torchDesc = if (state.torchEnabled) "Turn off flashlight" else "Turn on flashlight"
+    val ttsDesc =
+        stringResource(if (state.isTtsAutoSpeak) R.string.studio_cd_tts_disable else R.string.studio_cd_tts_enable)
+    val freezeDesc =
+        stringResource(if (state.isFrozen) R.string.studio_cd_resume_sampling else R.string.studio_cd_freeze_frame)
+    val torchDesc =
+        stringResource(if (state.torchEnabled) R.string.studio_cd_torch_off else R.string.studio_cd_torch_on)
 
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -233,7 +246,7 @@ private fun TelemetryActionIcons(
         IconButton(onClick = onOpenPhotoPicker, modifier = Modifier.size(48.dp)) {
             Icon(
                 Icons.Outlined.PhotoLibrary,
-                contentDescription = "Inspect photo from gallery",
+                contentDescription = stringResource(R.string.studio_cd_pick_photo),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -245,6 +258,7 @@ private fun ApertureCycleButton(
     aperture: io.appfactory.chromatruelab.domain.model.ApertureSize,
     onClick: () -> Unit,
 ) {
+    val apertureCd = stringResource(R.string.studio_cd_aperture_format, stringResource(aperture.descriptionRes))
     Surface(
         modifier =
         Modifier
@@ -252,7 +266,7 @@ private fun ApertureCycleButton(
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .semantics { contentDescription = "Sample aperture ${aperture.description}" },
+            .semantics { contentDescription = apertureCd },
         shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
@@ -297,7 +311,7 @@ fun ReticleAndVisionControls(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(mode.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(mode.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (mode == ReticleMode.SURFACE) {
                                 ProInstrumentBadge(isProActive = state.tier == AppTier.PRO)
                             }
@@ -306,44 +320,65 @@ fun ReticleAndVisionControls(
                 )
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DaltonizationMode.entries.forEach { mode ->
-                FilterChip(
-                    selected = state.daltonizationMode == mode,
-                    onClick = {
-                        if (state.hapticsEnabled) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                        onSelectDaltonization(mode)
-                    },
-                    modifier =
-                    Modifier.heightIn(min = 48.dp).semantics { contentDescription = mode.title },
-                    label = {
-                        Text(
-                            "${mode.glyph} ${mode.shortCode}",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                )
-            }
-            if (state.daltonizationMode != DaltonizationMode.NONE) {
-                FilterChip(
-                    selected = state.filterIntent == VisionFilterIntent.SIMULATE,
-                    onClick = {
-                        if (state.hapticsEnabled) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                        onToggleIntent()
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    label = { Text(state.filterIntent.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                )
-            }
+        DaltonizationChipsRow(
+            state = state,
+            onSelectDaltonization = onSelectDaltonization,
+            onToggleIntent = onToggleIntent,
+        )
+    }
+}
+
+@Composable
+private fun DaltonizationChipsRow(
+    state: StudioUiState,
+    onSelectDaltonization: (DaltonizationMode) -> Unit,
+    onToggleIntent: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DaltonizationMode.entries.forEach { mode ->
+            val modeTitle = stringResource(mode.titleRes)
+            FilterChip(
+                selected = state.daltonizationMode == mode,
+                onClick = {
+                    if (state.hapticsEnabled) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                    onSelectDaltonization(mode)
+                },
+                modifier =
+                Modifier.heightIn(min = 48.dp).semantics { contentDescription = modeTitle },
+                label = {
+                    Text(
+                        "${mode.glyph} ${stringResource(mode.shortCodeRes)}",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+            )
+        }
+        if (state.daltonizationMode != DaltonizationMode.NONE) {
+            FilterChip(
+                selected = state.filterIntent == VisionFilterIntent.SIMULATE,
+                onClick = {
+                    if (state.hapticsEnabled) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                    onToggleIntent()
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+                label = {
+                    Text(
+                        stringResource(state.filterIntent.labelRes),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+            )
         }
     }
 }
@@ -398,6 +433,7 @@ private fun SpecimenHeaderRow(
         animationSpec = tween(durationMillis = 120),
         label = "specimen_swatch",
     )
+    val swatchDesc = stringResource(R.string.studio_cd_swatch_format, sample.hex)
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -410,7 +446,7 @@ private fun SpecimenHeaderRow(
                 .clip(RoundedCornerShape(12.dp))
                 .background(animatedSwatch)
                 .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-                .semantics { contentDescription = "Sampled color swatch ${sample.hex}" },
+                .semantics { contentDescription = swatchDesc },
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -433,7 +469,7 @@ private fun SpecimenHeaderRow(
         IconButton(onClick = onSpeakNow, modifier = Modifier.size(48.dp)) {
             Icon(
                 Icons.AutoMirrored.Outlined.VolumeUp,
-                contentDescription = "Speak color name aloud",
+                contentDescription = stringResource(R.string.studio_cd_speak_color),
                 tint = MaterialTheme.colorScheme.primary,
             )
         }
@@ -499,7 +535,7 @@ private fun SpecimenActionsRow(
         ) {
             Icon(Icons.Outlined.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("White Cal", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.studio_btn_white_cal), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         FilledTonalButton(
             onClick = {
@@ -513,7 +549,7 @@ private fun SpecimenActionsRow(
         ) {
             Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Save", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.action_save), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Button(
             onClick = onOpenInspector,
@@ -522,7 +558,7 @@ private fun SpecimenActionsRow(
         ) {
             Icon(Icons.Outlined.Science, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Inspect", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.studio_btn_inspect), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -539,7 +575,7 @@ private fun ResistorDecodeStrip(result: ResistorDecodedResult?) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (result == null || result.bands.isEmpty()) {
                 Text(
-                    text = "Align 4 resistor bands across the center reticle strip to decode Ohms.",
+                    text = stringResource(R.string.studio_resistor_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -562,10 +598,11 @@ private fun ResistorDecodeStrip(result: ResistorDecodedResult?) {
                         modifier = Modifier.align(Alignment.CenterVertically),
                     ) {
                         result.bands.forEachIndexed { idx, b ->
+                            val bandDesc = stringResource(R.string.studio_resistor_band_cd_format, idx + 1, b.label)
                             Column(
                                 modifier =
                                 Modifier.semantics(mergeDescendants = true) {
-                                    contentDescription = "Band ${idx + 1}: ${b.label}"
+                                    contentDescription = bandDesc
                                 },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -619,7 +656,7 @@ private fun SurfaceExtractionStrip(
                 tier == AppTier.FREE -> SurfaceFreePromptRow(onPreviewPro)
                 isSegmenting ->
                     Text(
-                        text = "Running on-device surface segmentation & CIELAB K-Means...",
+                        text = stringResource(R.string.studio_surface_running),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -638,9 +675,9 @@ private fun SurfaceFreePromptRow(onPreviewPro: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text("Pro Surface AI & 5-Swatch K-Means", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.studio_surface_free_title), style = MaterialTheme.typography.labelLarge)
             Text(
-                text = "Isolate walls/fabrics & filter glare/shadows offline.",
+                text = stringResource(R.string.studio_surface_free_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -649,7 +686,7 @@ private fun SurfaceFreePromptRow(onPreviewPro: () -> Unit) {
         FilledTonalButton(onClick = onPreviewPro, modifier = Modifier.heightIn(min = 48.dp)) {
             Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Preview Pro")
+            Text(stringResource(R.string.studio_btn_preview_pro))
         }
     }
 }
@@ -664,14 +701,18 @@ private fun SurfacePaletteResultStrip(extraction: SurfaceExtractionResult) {
         SurfaceMaskPreviewThumbnail(extraction = extraction)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "On-Device Surface AI",
+                text = stringResource(R.string.studio_surface_ai_label),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "Glare/Shadow Rejected: ${(extraction.rejectedOutlierFraction * 100).toInt()}%",
+                text =
+                stringResource(
+                    R.string.studio_surface_rejected_format,
+                    (extraction.rejectedOutlierFraction * 100).toInt(),
+                ),
                 style = ChromaTabularMetricStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -684,8 +725,9 @@ private fun SurfacePaletteResultStrip(extraction: SurfaceExtractionResult) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         extraction.dominantPalette.forEach { sw ->
+            val swatchDesc = stringResource(R.string.studio_cd_palette_swatch_format, sw.plainName, sw.hex)
             Column(
-                modifier = Modifier.semantics { contentDescription = "Palette swatch ${sw.plainName} ${sw.hex}" },
+                modifier = Modifier.semantics { contentDescription = swatchDesc },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 SwatchChipSquare(argb = sw.argb, sizeDp = 32)
@@ -722,7 +764,7 @@ internal fun SurfaceMaskPreviewThumbnail(
     ) {
         Image(
             bitmap = maskBitmap,
-            contentDescription = "Surface AI mask preview",
+            contentDescription = stringResource(R.string.studio_cd_surface_mask),
             contentScale = ContentScale.Crop,
             filterQuality = FilterQuality.None,
             modifier = Modifier.size(48.dp),
@@ -742,17 +784,21 @@ private fun SurfaceReadyPromptRow(
     ) {
         Text(
             text =
-            if (hasPhotoOrCamera) {
-                "Tap anywhere on stage or isolate center surface."
-            } else {
-                "Load a photo or enable camera to isolate a surface."
-            },
+            stringResource(
+                if (hasPhotoOrCamera) {
+                    R.string.studio_surface_ready_media
+                } else {
+                    R.string.studio_surface_ready_no_media
+                },
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(8.dp))
-        FilledTonalButton(onClick = onRunSurface, modifier = Modifier.heightIn(min = 48.dp)) { Text("Isolate") }
+        FilledTonalButton(onClick = onRunSurface, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.studio_btn_isolate))
+        }
     }
 }
 
@@ -768,24 +814,23 @@ fun OpticalBenchFallbackStage(
 ) {
     val referenceSwatches =
         listOf(
-            "RAL 6003 Olive" to 0xFF424632.toInt(),
-            "Signal Red" to 0xFFB81D13.toInt(),
-            "Cobalt Blue" to 0xFF1F3057.toInt(),
-            "Swiss Coffee" to 0xFFEDE8DC.toInt(),
-            "Terracotta" to 0xFFB85A3A.toInt(),
-            "Teal Mineral" to 0xFF1E5F5E.toInt(),
-            "Ochre Yellow" to 0xFFD99B16.toInt(),
-            "White Paper" to 0xFFFDFBF4.toInt(),
+            stringResource(R.string.studio_ref_ral_olive) to 0xFF424632.toInt(),
+            stringResource(R.string.studio_ref_signal_red) to 0xFFB81D13.toInt(),
+            stringResource(R.string.studio_ref_cobalt_blue) to 0xFF1F3057.toInt(),
+            stringResource(R.string.studio_ref_swiss_coffee) to 0xFFEDE8DC.toInt(),
+            stringResource(R.string.studio_ref_terracotta) to 0xFFB85A3A.toInt(),
+            stringResource(R.string.studio_ref_teal_mineral) to 0xFF1E5F5E.toInt(),
+            stringResource(R.string.studio_ref_ochre_yellow) to 0xFFD99B16.toInt(),
+            stringResource(R.string.studio_ref_white_paper) to 0xFFFDFBF4.toInt(),
         )
     val hint =
-        when {
-            !hasCameraPermission ->
-                "Enable camera for live real-time loupe, or test white-paper calibration & " +
-                    "CIELAB matching on reference patches or any photo."
-            !cameraAvailable ->
-                "No hardware camera detected. Inspect any shared/gallery photo or tap calibrated patches below."
-            else -> "Tap any reference patch below or enable live camera."
-        }
+        stringResource(
+            when {
+                !hasCameraPermission -> R.string.studio_bench_hint_no_perm
+                !cameraAvailable -> R.string.studio_bench_hint_no_cam
+                else -> R.string.studio_bench_hint_default
+            },
+        )
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
@@ -793,7 +838,7 @@ fun OpticalBenchFallbackStage(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Optical Reference & Photo Bench", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.studio_bench_title), style = MaterialTheme.typography.titleMedium)
             Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -804,13 +849,21 @@ fun OpticalBenchFallbackStage(
                     Button(onClick = onRequestCamera, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Outlined.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Enable Camera", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            stringResource(R.string.studio_btn_enable_camera),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 OutlinedButton(onClick = onPickPhoto, modifier = Modifier.heightIn(min = 48.dp)) {
                     Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Inspect Photo", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        stringResource(R.string.studio_btn_inspect_photo),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             OpticalReferenceSwatchesFlow(
@@ -832,6 +885,7 @@ private fun OpticalReferenceSwatchesFlow(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         referenceSwatches.forEach { (label, argb) ->
+            val refDesc = stringResource(R.string.studio_cd_reference_color_format, label)
             Surface(
                 modifier =
                 Modifier
@@ -839,7 +893,7 @@ private fun OpticalReferenceSwatchesFlow(
                     .clip(RoundedCornerShape(10.dp))
                     .clickable { onSelectSampleArgb(argb) }
                     .semantics(mergeDescendants = true) {
-                        contentDescription = "Sample reference color $label"
+                        contentDescription = refDesc
                     },
                 shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,

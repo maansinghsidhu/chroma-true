@@ -50,12 +50,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.data.local.MultiLightComparisonEntity
 import io.appfactory.chromatruelab.domain.model.ColorCatalogSource
 import io.appfactory.chromatruelab.domain.model.ColorMatchResult
@@ -144,6 +146,8 @@ private fun ActiveSpecimenHeroCard(state: InspectorUiState) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val activeSpecimenDesc =
+                stringResource(R.string.inspector_cd_active_specimen_format, s.plainEnglishName, s.hex)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(
                     modifier =
@@ -152,7 +156,7 @@ private fun ActiveSpecimenHeroCard(state: InspectorUiState) {
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color(s.calibratedArgb))
                         .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-                        .semantics { contentDescription = "Active specimen swatch ${s.plainEnglishName} ${s.hex}" },
+                        .semantics { contentDescription = activeSpecimenDesc },
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(s.plainEnglishName, style = MaterialTheme.typography.headlineSmall)
@@ -166,12 +170,30 @@ private fun ActiveSpecimenHeroCard(state: InspectorUiState) {
                     )
                 }
             }
-            ChannelMeterRow("■", "Red", "${s.red}", s.red / 255f, Color(0xFFC81E1E))
-            ChannelMeterRow("▲", "Green", "${s.green}", s.green / 255f, Color(0xFF15803D))
-            ChannelMeterRow("●", "Blue", "${s.blue}", s.blue / 255f, Color(0xFF1D4ED8))
+            ChannelMeterRow(
+                "■",
+                stringResource(R.string.inspector_channel_red),
+                "${s.red}",
+                s.red / 255f,
+                Color(0xFFC81E1E),
+            )
+            ChannelMeterRow(
+                "▲",
+                stringResource(R.string.inspector_channel_green),
+                "${s.green}",
+                s.green / 255f,
+                Color(0xFF15803D),
+            )
+            ChannelMeterRow(
+                "●",
+                stringResource(R.string.inspector_channel_blue),
+                "${s.blue}",
+                s.blue / 255f,
+                Color(0xFF1D4ED8),
+            )
             ChannelMeterRow(
                 "◈",
-                "CIELAB L* Lightness",
+                stringResource(R.string.inspector_channel_lightness),
                 "${"%.1f".format(s.lab.l)} / 100",
                 (s.lab.l / 100.0).toFloat(),
                 MaterialTheme.colorScheme.primary,
@@ -199,7 +221,7 @@ private fun CatalogMatchesSection(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Perceptual CIELAB ΔE2000 Matches", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.inspector_matches_title), style = MaterialTheme.typography.titleMedium)
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -208,14 +230,14 @@ private fun CatalogMatchesSection(
                     selected = state.sourceFilter == null,
                     onClick = { onSelectSource(null) },
                     modifier = Modifier.heightIn(min = 48.dp),
-                    label = { Text("All Catalogs") },
+                    label = { Text(stringResource(R.string.inspector_filter_all)) },
                 )
                 ColorCatalogSource.entries.forEach { src ->
                     FilterChip(
                         selected = state.sourceFilter == src,
                         onClick = { onSelectSource(src) },
                         modifier = Modifier.heightIn(min = 48.dp),
-                        label = { Text(src.label) },
+                        label = { Text(stringResource(src.labelRes)) },
                     )
                 }
             }
@@ -251,7 +273,7 @@ private fun CatalogMatchRow(match: ColorMatchResult) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${match.entry.source.label} (${match.entry.familyTag})",
+                    text = "${stringResource(match.entry.source.labelRes)} (${match.entry.familyTag})",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -290,25 +312,27 @@ private fun MultiLightCompareCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(Icons.Outlined.Compare, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Multi-Light Paint Shift Check", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.inspector_multilight_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                 }
                 ProInstrumentBadge(isProActive = state.tier == AppTier.PRO)
             }
             if (state.tier == AppTier.FREE) {
+                val proFeature = stringResource(R.string.inspector_pro_feature_multilight)
                 Text(
-                    text =
-                    "Compare Daylight vs. Warm Indoor Bulb readings side-by-side with ΔE2000 " +
-                        "metamerism shift warnings before buying paint.",
+                    text = stringResource(R.string.inspector_multilight_free_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 FilledTonalButton(
-                    onClick = { viewModel.setProSheet("Multi-Light Comparison Cards") },
+                    onClick = { viewModel.setProSheet(proFeature) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Preview Pro Multi-Light Cards")
+                    Text(stringResource(R.string.inspector_btn_preview_multilight))
                 }
             } else {
                 MultiLightProBody(state = state, viewModel = viewModel)
@@ -325,22 +349,22 @@ private fun MultiLightProBody(
     var pairTitle by rememberSaveable { mutableStateOf("") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { viewModel.lockLight(true) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-            Text("Lock Light A")
+            Text(stringResource(R.string.inspector_btn_lock_a))
         }
         OutlinedButton(onClick = { viewModel.lockLight(false) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-            Text("Lock Light B")
+            Text(stringResource(R.string.inspector_btn_lock_b))
         }
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        LightEndpointTile("Light A (Daylight)", state.lightA, Modifier.weight(1f))
-        LightEndpointTile("Light B (Indoor)", state.lightB, Modifier.weight(1f))
+        LightEndpointTile(stringResource(R.string.inspector_light_a_placeholder), state.lightA, Modifier.weight(1f))
+        LightEndpointTile(stringResource(R.string.inspector_light_b_placeholder), state.lightB, Modifier.weight(1f))
     }
     state.liveShiftDeltaE?.let { de ->
         MultiLightShiftBanner(deltaE = de, threshold = state.deltaEAlertThreshold)
         OutlinedTextField(
             value = pairTitle,
             onValueChange = { pairTitle = it },
-            label = { Text("Sample name (e.g., Living Room Wall)") },
+            label = { Text(stringResource(R.string.inspector_sample_name_label)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -351,7 +375,7 @@ private fun MultiLightProBody(
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
-            Text("Save Multi-Light Card")
+            Text(stringResource(R.string.inspector_btn_save_multilight))
         }
     }
     state.savedComparisons.take(4).forEach { pair ->
@@ -379,12 +403,12 @@ private fun MultiLightShiftBanner(
             ) {
                 Icon(
                     Icons.Outlined.WarningAmber,
-                    contentDescription = "High color shift warning",
+                    contentDescription = stringResource(R.string.inspector_cd_shift_warning),
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = "Visible light shift (>= ${"%.1f".format(threshold)} ΔE)",
+                    text = stringResource(R.string.inspector_shift_warning_format, "%.1f".format(threshold)),
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -439,7 +463,10 @@ private fun SavedComparisonRow(
             )
         }
         IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete comparison")
+            Icon(
+                Icons.Outlined.DeleteOutline,
+                contentDescription = stringResource(R.string.inspector_cd_delete_comparison),
+            )
         }
     }
 }
@@ -471,7 +498,7 @@ private fun LightEndpointTile(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = endpoint?.hex ?: "Not locked",
+                    text = endpoint?.hex ?: stringResource(R.string.inspector_not_locked),
                     style = ChromaTabularMetricStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -499,22 +526,21 @@ private fun PaletteHarmoniesSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("Palette Extractor & Paint Harmonies", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.inspector_palette_title), style = MaterialTheme.typography.titleMedium)
                 ProInstrumentBadge(isProActive = state.tier == AppTier.PRO)
             }
             if (state.tier == AppTier.FREE) {
+                val proPaletteFeature = stringResource(R.string.inspector_pro_feature_palette)
                 Text(
-                    text =
-                    "Extract 5 dominant CIELAB K-Means swatches from segmented surfaces plus " +
-                        "Complementary, Triadic, and Trim Paint pairings.",
+                    text = stringResource(R.string.inspector_palette_free_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 FilledTonalButton(
-                    onClick = { viewModel.setProSheet("CIELAB K-Means Palette & Paint Harmonies") },
+                    onClick = { viewModel.setProSheet(proPaletteFeature) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
-                    Text("Preview Pro Palette Studio")
+                    Text(stringResource(R.string.inspector_btn_preview_palette))
                 }
             } else {
                 val ext = state.surfaceExtraction
@@ -522,43 +548,54 @@ private fun PaletteHarmoniesSection(
                     ExtractedPaletteStrip(ext = ext, onSelect = viewModel::selectPaletteSwatch)
                 } else {
                     Text(
-                        text = "Tip: Choose Surface AI in Studio and tap a surface to extract its 5-swatch palette.",
+                        text = stringResource(R.string.inspector_palette_tip),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Spacer(Modifier.height(2.dp))
-                Text("Harmonious & Trim Paint Suggestions", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.inspector_harmonies_subtitle), style = MaterialTheme.typography.labelLarge)
                 state.harmonies.forEach { harmony ->
-                    val paint = harmony.nearestPaint
-                    val subtitle =
-                        if (paint != null) {
-                            "${harmony.hex} · Nearest: ${paint.entry.name} (ΔE ${"%.1f".format(paint.deltaE2000)})"
-                        } else {
-                            harmony.hex
-                        }
-                    Row(
-                        modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.surface)
-                            .padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        SwatchChipSquare(harmony.argb, sizeDp = 34)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("${harmony.role} · ${harmony.plainName}", style = MaterialTheme.typography.labelLarge)
-                            Text(
-                                text = subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    HarmonySuggestionRow(harmony = harmony)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HarmonySuggestionRow(harmony: io.appfactory.chromatruelab.domain.model.HarmonySuggestion) {
+    val paint = harmony.nearestPaint
+    val subtitle =
+        if (paint != null) {
+            stringResource(
+                R.string.inspector_harmony_nearest_format,
+                harmony.hex,
+                paint.entry.name,
+                "%.1f".format(paint.deltaE2000),
+            )
+        } else {
+            harmony.hex
+        }
+    val localizedRole = localizedHarmonyRole(harmony.role)
+    Row(
+        modifier =
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        SwatchChipSquare(harmony.argb, sizeDp = 34)
+        Column(modifier = Modifier.weight(1f)) {
+            Text("$localizedRole · ${harmony.plainName}", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -575,7 +612,7 @@ private fun ExtractedPaletteStrip(
     ) {
         SurfaceMaskPreviewThumbnail(extraction = ext)
         Text(
-            text = "Extracted Surface Palette",
+            text = stringResource(R.string.inspector_extracted_palette_title),
             style = MaterialTheme.typography.labelLarge,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -587,6 +624,7 @@ private fun ExtractedPaletteStrip(
     ) {
         ext.dominantPalette.forEach { sw ->
             val pct = (sw.proportion * 100).toInt()
+            val paletteCd = stringResource(R.string.inspector_palette_cd_format, sw.plainName, sw.hex, pct)
             Surface(
                 modifier =
                 Modifier
@@ -594,7 +632,7 @@ private fun ExtractedPaletteStrip(
                     .clip(RoundedCornerShape(10.dp))
                     .clickable { onSelect(sw) }
                     .semantics(mergeDescendants = true) {
-                        contentDescription = "Select ${sw.plainName} ${sw.hex}, $pct percent"
+                        contentDescription = paletteCd
                     },
                 shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.surface,
@@ -607,9 +645,22 @@ private fun ExtractedPaletteStrip(
                 ) {
                     SwatchChipSquare(sw.argb, sizeDp = 40)
                     Text(sw.hex, style = ChromaTabularMetricStyle)
-                    Text("$pct%", style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        stringResource(R.string.inspector_palette_pct_format, pct),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun localizedHarmonyRole(role: String): String = when (role) {
+    "Complementary" -> stringResource(R.string.harmony_role_complementary)
+    "Split Accent" -> stringResource(R.string.harmony_role_split_accent)
+    "Triadic" -> stringResource(R.string.harmony_role_triadic)
+    "Analogous" -> stringResource(R.string.harmony_role_analogous)
+    "Trim Paint" -> stringResource(R.string.harmony_role_trim_paint)
+    else -> role
 }

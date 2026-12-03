@@ -1,0 +1,8 @@
+CromaTrue v1.0.0 — Lab Colore Calibrato
+
+• Lente CameraX (1px/9px/25px/64px) e anello confronto
+• Calibrazione carta bianca in 1 tocco (von Kries)
+• Daltonizzazione Protan/Deutan/Tritan e voce TTS offline
+• Abbinamento CIELAB ΔE2000 RAL/CSS + mirino resistori
+• Pro: segmentazione IA, palette 5 colori, multi-luce ed export SVG/CSS/ASE/PDF
+• Riquadro rapido, widget Glance e Condividi — offline, zero pubblicità

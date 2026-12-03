@@ -14,9 +14,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.domain.model.ApertureSize
 import io.appfactory.chromatruelab.domain.model.ResistorBandColor
 import io.appfactory.chromatruelab.domain.model.ReticleMode
@@ -56,7 +58,14 @@ fun OpticalReticleOverlay(
     )
 
     val surfaceRingColor = MaterialTheme.colorScheme.primary
-    val reticleDesc = "Optical ${mode.label} reticle at ${(tapNormX * 100).toInt()}%, ${(tapNormY * 100).toInt()}%"
+    val modeLabel = stringResource(mode.labelRes)
+    val reticleDesc =
+        stringResource(
+            R.string.cd_optical_reticle,
+            modeLabel,
+            (tapNormX * 100).toInt(),
+            (tapNormY * 100).toInt(),
+        )
     Canvas(modifier = modifier.fillMaxSize().semantics { contentDescription = reticleDesc }) {
         val safeX = if (tapNormX.isFinite()) tapNormX.coerceIn(0.08f, 0.92f) else 0.5f
         val safeY = if (tapNormY.isFinite()) tapNormY.coerceIn(0.08f, 0.92f) else 0.5f

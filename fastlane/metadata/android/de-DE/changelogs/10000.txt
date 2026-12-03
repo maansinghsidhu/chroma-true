@@ -1,0 +1,8 @@
+ChromaTrue v1.0.0 — Kalibriertes Farblabor
+
+• CameraX-Lupe (1px/9px/25px/64px) & Vergleichsring
+• Weißabgleich per Papier in 1 Tipp (von Kries)
+• Protan/Deutan/Tritan-Daltonisierung & Offline-TTS-Ansage
+• CIELAB ΔE2000 RAL/CSS-Abgleich + Widerstandsraster
+• Pro: KI-Segmentierung, 5er-Palette, Lichtvergleich & SVG/CSS/ASE/PDF-Export
+• Kachel, Glance-Widget & Teilen-Ziel — 100 % offline, werbefrei

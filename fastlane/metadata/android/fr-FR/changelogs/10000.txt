@@ -1,0 +1,8 @@
+ChromaTrue v1.0.0 — Labo Couleur Calibré
+
+• Loupe CameraX (1px/9px/25px/64px) et anneau comparateur
+• Calibration papier blanc en 1 geste (von Kries)
+• Daltonisation Protan/Deutan/Tritan & voix TTS hors ligne
+• Correspondance CIELAB ΔE2000 RAL/CSS + réticule résistance
+• Pro : segmentation IA, palette 5 tons, multi-lumière et export SVG/CSS/ASE/PDF
+• Tuile rapide, widget Glance et Partage — 100 % hors ligne, sans pub

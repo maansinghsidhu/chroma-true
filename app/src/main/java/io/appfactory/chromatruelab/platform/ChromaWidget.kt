@@ -34,6 +34,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.appfactory.chromatruelab.MainActivity
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.data.local.ChromaDatabase
 import io.appfactory.chromatruelab.data.local.SwatchEntity
 import io.appfactory.chromatruelab.data.preferences.ChromaPreferencesRepository
@@ -51,20 +52,28 @@ class ChromaWidget : GlanceAppWidget() {
         context: Context,
         id: GlanceId,
     ) {
+        val locCtx = AppLocaleManager.wrapContext(context)
         val (swatches, calLabel) =
             withContext(Dispatchers.IO) {
                 try {
                     val dao = ChromaDatabase.getInstance(context).swatchDao()
                     val prefs = ChromaPreferencesRepository(context).getSettingsSync()
-                    dao.getPinnedSwatchesSync(4) to prefs.calibration.label
+                    val cal = prefs.calibration
+                    val label =
+                        if (cal.isCalibrated) {
+                            locCtx.getString(R.string.cal_d65_format, cal.estimatedCctKelvin)
+                        } else {
+                            locCtx.getString(R.string.cal_auto_awb)
+                        }
+                    dao.getPinnedSwatchesSync(4) to label
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: SQLiteException) {
-                    emptyList<SwatchEntity>() to "AUTO AWB"
+                    emptyList<SwatchEntity>() to locCtx.getString(R.string.cal_auto_awb)
                 } catch (_: IOException) {
-                    emptyList<SwatchEntity>() to "AUTO AWB"
+                    emptyList<SwatchEntity>() to locCtx.getString(R.string.cal_auto_awb)
                 } catch (_: IllegalStateException) {
-                    emptyList<SwatchEntity>() to "AUTO AWB"
+                    emptyList<SwatchEntity>() to locCtx.getString(R.string.cal_auto_awb)
                 }
             }
         val launchIntent =
@@ -75,6 +84,9 @@ class ChromaWidget : GlanceAppWidget() {
         provideContent {
             GlanceTheme {
                 WidgetBody(
+                    appTitle = locCtx.getString(R.string.app_name),
+                    identifyLabel = locCtx.getString(R.string.widget_identify_color),
+                    emptyHint = locCtx.getString(R.string.widget_empty_hint),
                     swatches = swatches,
                     calibrationLabel = calLabel,
                     launchIntent = launchIntent,
@@ -86,6 +98,9 @@ class ChromaWidget : GlanceAppWidget() {
 
 @Composable
 private fun WidgetBody(
+    appTitle: String,
+    identifyLabel: String,
+    emptyHint: String,
     swatches: List<SwatchEntity>,
     calibrationLabel: String,
     launchIntent: Intent,
@@ -106,10 +121,16 @@ private fun WidgetBody(
             .clickable(actionStartActivity(launchIntent)),
         verticalAlignment = Alignment.Top,
     ) {
-        WidgetHeader(calibrationLabel = calibrationLabel, ink = ink, cardBg = cardBg, accent = accent)
+        WidgetHeader(
+            appTitle = appTitle,
+            calibrationLabel = calibrationLabel,
+            ink = ink,
+            cardBg = cardBg,
+            accent = accent,
+        )
         Spacer(modifier = GlanceModifier.height(8.dp))
         if (swatches.isEmpty()) {
-            WidgetEmptyCard(cardBg = cardBg, muted = muted)
+            WidgetEmptyCard(emptyHint = emptyHint, cardBg = cardBg, muted = muted)
         } else {
             WidgetSwatchesRow(swatches = swatches, cardBg = cardBg, ink = ink, muted = muted)
         }
@@ -118,7 +139,7 @@ private fun WidgetBody(
             Box(modifier = GlanceModifier.size(8.dp).background(accent).cornerRadius(4.dp)) {}
             Spacer(modifier = GlanceModifier.width(6.dp))
             Text(
-                text = "Identify Color",
+                text = identifyLabel,
                 style = TextStyle(color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold),
             )
         }
@@ -127,6 +148,7 @@ private fun WidgetBody(
 
 @Composable
 private fun WidgetHeader(
+    appTitle: String,
     calibrationLabel: String,
     ink: ColorProvider,
     cardBg: ColorProvider,
@@ -134,7 +156,7 @@ private fun WidgetHeader(
 ) {
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = "ChromaTrue",
+            text = appTitle,
             style = TextStyle(color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold),
         )
         Spacer(modifier = GlanceModifier.defaultWeight())
@@ -151,6 +173,7 @@ private fun WidgetHeader(
 
 @Composable
 private fun WidgetEmptyCard(
+    emptyHint: String,
     cardBg: ColorProvider,
     muted: ColorProvider,
 ) {
@@ -164,7 +187,7 @@ private fun WidgetEmptyCard(
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
-            text = "Tap to launch calibrated color loupe or pin up to 4 swatches from Boards.",
+            text = emptyHint,
             style = TextStyle(color = muted, fontSize = 12.sp),
         )
     }

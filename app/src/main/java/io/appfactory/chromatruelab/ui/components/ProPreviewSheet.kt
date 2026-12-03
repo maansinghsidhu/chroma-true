@@ -29,8 +29,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.appfactory.chromatruelab.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,13 +66,13 @@ fun ProPreviewBottomSheet(
                     tint = MaterialTheme.colorScheme.tertiary,
                 )
                 Text(
-                    text = "ChromaTrue Pro Studio",
+                    text = stringResource(R.string.pro_sheet_title),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             Text(
-                text = "Unlock $featureTitle and all on-device AI & studio export tools with zero ads.",
+                text = stringResource(R.string.pro_sheet_subtitle_format, featureTitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -80,13 +82,13 @@ fun ProPreviewBottomSheet(
                 onClick = onViewPlans,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("pro_sheet_view_plans_button"),
             ) {
-                Text("View Pro Plans", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.pro_sheet_view_plans), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pro_sheet_dismiss_button"),
             ) {
-                Text("Continue with Free Tier", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.pro_sheet_continue_free), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -97,10 +99,10 @@ fun ProPreviewBottomSheet(
 fun ProFeatureListCard(modifier: Modifier = Modifier) {
     val features =
         listOf(
-            "Semantic Surface AI: tap walls, sofas, or garments to reject glare & shadows",
-            "CIELAB K-Means 5-Swatch Extractor + complementary & trim paint pairings",
-            "Multi-Light Comparison Cards: Daylight vs. Warm Bulb ΔE2000 shift warnings",
-            "Studio Export: SVG boards, CSS/Compose Color.kt, Adobe ASE & Printable PDF",
+            stringResource(R.string.pro_feature_surface_ai),
+            stringResource(R.string.pro_feature_kmeans),
+            stringResource(R.string.pro_feature_multilight),
+            stringResource(R.string.pro_feature_export),
         )
     Surface(
         modifier = modifier.fillMaxWidth(),

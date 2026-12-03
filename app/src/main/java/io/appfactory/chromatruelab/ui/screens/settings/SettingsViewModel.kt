@@ -3,14 +3,17 @@ package io.appfactory.chromatruelab.ui.screens.settings
 import android.content.Context
 import android.database.sqlite.SQLiteException
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.appfactory.chromatruelab.AppContainer
+import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.data.local.BackupSwatchMapper
 import io.appfactory.chromatruelab.data.preferences.ChromaUserSettings
 import io.appfactory.chromatruelab.domain.export.ExportStudioEngine
 import io.appfactory.chromatruelab.platform.AccountState
+import io.appfactory.chromatruelab.platform.AppLocaleManager
 import io.appfactory.chromatruelab.platform.AppTier
 import io.appfactory.chromatruelab.platform.AuthCapabilities
 import io.appfactory.chromatruelab.platform.AuthProvider
@@ -35,6 +38,16 @@ enum class LegalDocType(val title: String) {
     PRIVACY_POLICY("Privacy Policy"),
     TERMS_OF_SERVICE("Terms of Service"),
     OPEN_SOURCE_LICENSES("Open-Source Licenses"),
+    ;
+
+    @get:StringRes
+    val titleRes: Int
+        get() =
+            when (this) {
+                PRIVACY_POLICY -> R.string.legal_privacy_title
+                TERMS_OF_SERVICE -> R.string.legal_terms_title
+                OPEN_SOURCE_LICENSES -> R.string.legal_licenses_title
+            }
 }
 
 data class SettingsUiState(
@@ -99,11 +112,9 @@ class SettingsViewModel(
         viewModelScope.launch {
             container.entitlementRepository.setPreviewTier(tier)
             val msg =
-                if (tier == AppTier.PRO) {
-                    "Pro Studio preview enabled"
-                } else {
-                    "Free Plan active"
-                }
+                appContext.localizedString(
+                    if (tier == AppTier.PRO) R.string.settings_msg_pro_enabled else R.string.settings_msg_free_active,
+                )
             _uiState.update { it.copy(statusMessage = msg) }
         }
     }
@@ -118,8 +129,8 @@ class SettingsViewModel(
             val res = container.cloudSyncRepository.syncNow(account.uid)
             val msg =
                 res.fold(
-                    onSuccess = { sync -> sync.message ?: "Cloud backup synced" },
-                    onFailure = { err -> err.message ?: "Unable to sync right now" },
+                    onSuccess = { sync -> sync.message ?: appContext.localizedString(R.string.boards_msg_sync_ok) },
+                    onFailure = { err -> err.message ?: appContext.localizedString(R.string.boards_msg_sync_fail) },
                 )
             _uiState.update { it.copy(statusMessage = msg) }
         }
@@ -129,7 +140,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             container.accountAuthRepository.signOut()
             container.cloudSyncRepository.resetLocalSyncMetadata()
-            _uiState.update { it.copy(statusMessage = "Signed out. Your local swatches remain safe on device.") }
+            _uiState.update { it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_signed_out)) }
         }
     }
 
@@ -147,7 +158,7 @@ class SettingsViewModel(
                     _uiState.update {
                         it.copy(
                             isBusy = false,
-                            statusMessage = "Cloud account deleted. Returned to offline mode.",
+                            statusMessage = appContext.localizedString(R.string.auth_snackbar_account_deleted),
                         )
                     }
                 }
@@ -166,7 +177,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             container.preferencesRepository.clearCalibration()
             ChromaWidgetUpdater.refreshAll(appContext)
-            _uiState.update { it.copy(statusMessage = "Room light calibration reset to Auto AWB") }
+            _uiState.update { it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_cal_reset)) }
         }
     }
 
@@ -181,7 +192,12 @@ class SettingsViewModel(
                     exportsBytes + tmpBytes
                 }.getOrDefault(0L)
             val kb = ((clearedBytes + 1023L) / 1024L).coerceAtLeast(0L)
-            val msg = if (kb > 0L) "Cleared $kb KB of temporary cache" else "Temporary cache already clean"
+            val msg =
+                if (kb > 0L) {
+                    appContext.localizedString(R.string.settings_msg_cache_cleared_format, kb)
+                } else {
+                    appContext.localizedString(R.string.settings_msg_cache_clean)
+                }
             _uiState.update { it.copy(statusMessage = msg) }
         }
     }
@@ -191,34 +207,48 @@ class SettingsViewModel(
             try {
                 val all = container.swatchDao.getAllSwatchesSync()
                 val items = BackupSwatchMapper.toExportItems(all)
-                val json = ExportStudioEngine.toBackupJson(items, boardName = "ChromaTrue Backup")
+                val json =
+                    ExportStudioEngine.toBackupJson(
+                        items,
+                        boardName = appContext.localizedString(R.string.settings_backup_board_name),
+                    )
                 val dispatched =
                     ChromaShareFileHelper.shareBytesExport(
                         context = appContext,
                         fileName = "chromatruelab_backup.json",
                         mimeType = "application/json",
                         bytes = json.toByteArray(StandardCharsets.UTF_8),
-                        chooserTitle = "Export ChromaTrue JSON Backup",
+                        chooserTitle = appContext.localizedString(R.string.settings_chooser_export_json),
                     )
                 val msg =
                     if (dispatched) {
-                        "Exported ${items.size} swatch(es) to JSON"
+                        appContext.localizedString(R.string.settings_msg_exported_json_format, items.size)
                     } else {
-                        "Unable to open share sheet for JSON backup"
+                        appContext.localizedString(R.string.settings_msg_share_sheet_failed)
                     }
                 _uiState.update { it.copy(statusMessage = msg) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: IOException) {
-                _uiState.update { it.copy(statusMessage = "Storage error while exporting JSON backup") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_export_io_error))
+                }
             } catch (_: SecurityException) {
-                _uiState.update { it.copy(statusMessage = "Permission denied while exporting JSON backup") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_export_perm_error))
+                }
             } catch (_: IllegalStateException) {
-                _uiState.update { it.copy(statusMessage = "Unable to export JSON backup cleanly") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_export_state_error))
+                }
             } catch (_: SQLiteException) {
-                _uiState.update { it.copy(statusMessage = "Database error while reading swatches") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_export_db_error))
+                }
             } catch (_: OutOfMemoryError) {
-                _uiState.update { it.copy(statusMessage = "Too many swatches to export into memory") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_export_oom_error))
+                }
             }
         }
     }
@@ -228,7 +258,10 @@ class SettingsViewModel(
             try {
                 val raw =
                     ChromaShareFileHelper.readBoundedUtf8Text(appContext, uri).getOrElse { err ->
-                        _uiState.update { it.copy(statusMessage = err.message ?: "Unable to read backup file") }
+                        _uiState.update {
+                            val fallback = appContext.localizedString(R.string.settings_msg_import_read_failed)
+                            it.copy(statusMessage = err.message ?: fallback)
+                        }
                         return@launch
                     }
                 val payload = ExportStudioEngine.parseBackupJson(raw)
@@ -237,27 +270,42 @@ class SettingsViewModel(
                     container.boardDao.insertAllSwatches(entities)
                     ChromaWidgetUpdater.refreshAll(appContext)
                 }
-                _uiState.update {
-                    it.copy(statusMessage = "Imported ${entities.size} swatch(es) from JSON backup")
-                }
+                val msg = appContext.localizedString(R.string.settings_msg_imported_json_format, entities.size)
+                _uiState.update { it.copy(statusMessage = msg) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: IOException) {
-                _uiState.update { it.copy(statusMessage = "Unable to read selected backup file") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_import_io_error))
+                }
             } catch (_: SecurityException) {
-                _uiState.update { it.copy(statusMessage = "Access denied for selected backup file") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_import_perm_error))
+                }
             } catch (_: SerializationException) {
-                _uiState.update { it.copy(statusMessage = "Invalid ChromaTrue JSON backup format") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_import_invalid_json))
+                }
             } catch (_: IllegalArgumentException) {
-                _uiState.update { it.copy(statusMessage = "Corrupted JSON backup payload") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_import_corrupt))
+                }
             } catch (_: IllegalStateException) {
-                _uiState.update { it.copy(statusMessage = "Unable to process selected backup") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_import_state_error))
+                }
             } catch (_: SQLiteException) {
-                _uiState.update { it.copy(statusMessage = "Database error while importing backup") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_import_db_error))
+                }
             } catch (_: OutOfMemoryError) {
-                _uiState.update { it.copy(statusMessage = "Backup file is too large for device memory") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_import_oom_error))
+                }
             } catch (_: StackOverflowError) {
-                _uiState.update { it.copy(statusMessage = "Backup JSON structure is too deeply nested") }
+                _uiState.update {
+                    it.copy(statusMessage = appContext.localizedString(R.string.settings_msg_import_nested_error))
+                }
             }
         }
     }
@@ -276,6 +324,14 @@ class SettingsViewModel(
             return SettingsViewModel(appCtx, container) as T
         }
     }
+}
+
+private fun Context.localizedString(
+    resId: Int,
+    vararg args: Any,
+): String {
+    val ctx = AppLocaleManager.wrapContext(this)
+    return if (args.isEmpty()) ctx.getString(resId) else ctx.getString(resId, *args)
 }
 
 private fun deleteDirectoryContents(dir: File): Long {

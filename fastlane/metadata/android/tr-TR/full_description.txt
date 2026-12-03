@@ -1,0 +1,32 @@
+KromaTrue, her türlü aydınlatmada gerçeğe sadık doğruluk için kalibre edilmiş çevrimdışı bir kamera renk algılayıcısı ve boya rengi eşleştiricisidir.
+Reklamsız bir renk körlüğü kamera yardımcısı olarak tasarlanan uygulama; anında çevrimdışı RAL renk tarayıcısını sesli renk adlandırma ve algısal CIELAB bilimiyle birleştirir.
+Tuzak haftalık abonelikler ve zorunlu kayıt duvarları yok—yalnızca cebinizde tarafsız bir optik karanlık oda stüdyosu. Renk ölçümü, kalibrasyon, daltonizasyon ve yapay zekâ yüzey ayrıştırmanın tamamı cihazda %100 çevrimdışı ve reklamsız çalışır.
+
+KROMATRUE NEDEN FARKLI
+Çoğu renk uygulaması arayüzünü renklendirir ve ışık sapmalarını göz ardı ederek gözünüzün ve kameranın gördüğünü bozar. KromaTrue, eşzamanlı kontrast yanlılığını önlemek için vizörü nötr %18 karbon grisi karanlık odaya (açık temada D65 gün ışığı prova kâğıdına) çerçeveler. Her eşleşme derecesi rengi belirgin geometrik şekillerle eşleştirir (● EXACT, ◆ CLOSE, ▲ SHIFT, ✖ DISTANT).
+
+ÜCRETSİZ ÖZELLİKLER (%100 ÜCRETSİZ, REKLAMSIZ)
+• Canlı CameraX Optik Büyüteç: Ayarlanabilir örnekleme açıklığı (1px, 9px, 25px, 64px) sensör gürültüsünü ve tram noktalarını gerçek zamanlı ortalar.
+• Tek Dokunuşla Beyaz Kâğıt Kalibrasyonu: Sıcak LED veya akkor ampul renk sapmasını von Kries adaptasyonuyla nötrlemek için beyaz bir kâğıda doğrultun.
+• Renk Körlüğü Erişilebilirlik HUD'u: Canlı Protanopi, Döteranopi ve Tritanopi daltonizasyon filtreleri (Android 13+ üzerinde AGSL gölgelendirici, Android 8–12 üzerinde ColorMatrix) ve sade renk adlarıyla çevrimdışı TTS sesli okuma.
+• Algısal CIELAB ΔE2000 Eşleştirme: Açık RAL Classic, CSS/Web ve standart boya tablolarında HEX, RGB, HSL, OKLCH, CMYK ve L*a*b* değerleriyle anında arama.
+• Direnç ve Kablo Hızlı Kontrol Modu: 4 bantlı dirençler ve bükümlü çift kablolar için özel nişangah.
+• Yerel Örnekler ve Fotoğraf Yedeği: Örnekleri Room'da çevrimdışı saklayın ve kamera izni olmadan bile galeri fotoğraflarını inceleyin.
+
+PRO STÜDYO VE CİHAZ İÇİ YAPAY ZEKÂ ÖZELLİKLERİ
+• Semantik Yüzey Ayrıştırma: Parlama ve gölge aykırı değerlerini filtreleyen cihaz içi TFLite ayrıştırma—duvar, koltuk, giysi veya tabloya dokunarak gerçek yüzey rengini izole edin.
+• 5 Örnekli CIELAB K-Means Palet Çıkarıcı: Tamamlayıcı, bölünmüş tamamlayıcı, üçlü, benzer ve vurgu önerileriyle baskın paletler çıkarın.
+• Çoklu Işık Karşılaştırma Kartları: Boya almadan önce gün ışığı ile sıcak iç mekân ampulü çekimlerini yan yana ΔE2000 sapma uyarısıyla kıyaslayın.
+• Çevrimdışı Dışa Aktarım Stüdyosu: Panoları SVG, CSS değişkenleri, Jetpack Compose Color.kt, Adobe ASE veya yazdırılabilir PDF kartlarına aktarın.
+• Dürüst Önizleme: Tüm Pro araçları %100 cihazda çalışır; net Ücretsiz ve Pro planlarıyla sunulur.
+
+YEREL ANDROID SÜPER GÜÇLERİ
+• Hızlı Ayarlar Karesi ("Renk Körü Gözü"): Canlı daltonizasyonu ve sesli renk okumayı her ekrandan başlatın.
+• Jetpack Glance Ana Ekran Widget'ı: HEX kodları ve kalibrasyon durumuyla 4 proje örneğini sabitleyin.
+• Android Paylaş Hedefi: Galeri veya tarayıcıdan herhangi bir görseli doğrudan kalibreli denetçiye gönderin.
+• Uygulama Kısayolları: Canlı Renk Büyüteci, Renk Körü HUD veya Direnç Kontrolüne tek adımda geçin.
+
+GİZLİLİK VE AÇIK KAYNAK ŞEFFAFLIĞI
+• Sıfır reklam ve sıfır zorunlu kayıt: tüm Ücretsiz ve Pro optik/AI özellikleri cihazda %100 çevrimdışı çalışır.
+• Açık kaynak Kotlin ve Jetpack Compose: F-Droid / FOSS derlemelerinde INTERNET izni, analiz veya Google Services yoktur.
+• Google Play derlemeleri, tüm kamera ve renk laboratuvarını tamamen çevrimdışı tutarken örneklerinizi yedeklemek için isteğe bağlı Google veya E-posta girişi sunar.
