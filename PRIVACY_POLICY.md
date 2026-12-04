@@ -13,8 +13,8 @@ ChromaTrue contains **no advertising SDKs** and explicitly strips Advertising ID
 ## 3. Open-Source Offline Mode (`foss` Flavor)
 The open-source `foss` build (distributed on F-Droid, IzzyOnDroid, and GitHub Releases) declares **zero `INTERNET` permission**, zero analytics, and zero Google Services. Saved swatches, project boards, multi-light comparisons, and JSON/SVG/CSS/ASE/PDF exports stay strictly on-device until you explicitly share an exported file.
 
-## 4. Optional Cloud Backup (`play` Flavor)
-Account sign-in is strictly optional. If you choose to sign in with Google or Email & Password in the Google Play build, only your saved swatches and calibration preferences are backed up to your isolated ChromaTrue cloud workspace (`chroma-true` Firestore database). You can sign out with one tap or permanently delete your cloud account and synced backups anytime from **Settings**.
+## 4. Optional Cloud Backup & Diagnostics (`play` Flavor)
+Account sign-in is strictly optional. If you choose to sign in with Google or Email & Password in the Google Play build, only your saved swatches and calibration preferences are backed up (protected in transit via TLS and encrypted at rest by Google Cloud Firestore) to your isolated ChromaTrue cloud workspace (`chroma-true` Firestore database). The `play` flavor also bundles Firebase Crashlytics (crash/error diagnostics), Firebase Analytics (basic app stability/usage metrics with `AD_ID` and AdServices stripped), and Firebase Remote Config. You can sign out with one tap or permanently delete your cloud account and synced backups anytime from **Settings** or via our [Account Deletion Portal](https://maansinghsidhu.github.io/northfield-software-ltd/delete-account.html#chroma-true). See also the unified [Northfield Software Ltd Privacy Policy](https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#chroma-true).
 
 ## 5. Local Storage Control & Data Portability
 You have full control over your data at all times:
