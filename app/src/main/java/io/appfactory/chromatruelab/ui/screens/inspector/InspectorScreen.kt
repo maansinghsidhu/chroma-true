@@ -50,10 +50,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,6 +75,7 @@ import io.appfactory.chromatruelab.ui.components.SwatchChipSquare
 import io.appfactory.chromatruelab.ui.screens.studio.SurfaceMaskPreviewThumbnail
 import io.appfactory.chromatruelab.ui.theme.ChromaTabularHeroStyle
 import io.appfactory.chromatruelab.ui.theme.ChromaTabularMetricStyle
+import java.util.Locale
 
 @Composable
 fun InspectorScreen(
@@ -160,12 +163,16 @@ private fun ActiveSpecimenHeroCard(state: InspectorUiState) {
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(s.plainEnglishName, style = MaterialTheme.typography.headlineSmall)
-                    Text(s.hex, style = ChromaTabularHeroStyle, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        s.hex,
+                        style = ChromaTabularHeroStyle.copy(textDirection = TextDirection.Ltr),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                     Text(
                         text =
                         "HSL(${s.hsl.h}°, ${s.hsl.s}%, ${s.hsl.l}%) · " +
                             "CMYK(${s.cmyk.c}, ${s.cmyk.m}, ${s.cmyk.y}, ${s.cmyk.k})",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -198,17 +205,19 @@ private fun ActiveSpecimenHeroCard(state: InspectorUiState) {
                 (s.lab.l / 100.0).toFloat(),
                 MaterialTheme.colorScheme.primary,
             )
+            val labText = String.format(Locale.US, "L*a*b*(%.1f, %.1f, %.1f)", s.lab.l, s.lab.a, s.lab.b)
+            val oklchText =
+                String.format(Locale.US, "OKLCH(%.2f, %.3f, %.0f°)", s.oklch.l, s.oklch.c, s.oklch.h)
             Text(
-                text =
-                "L*a*b*(${"%.1f".format(s.lab.l)}, ${"%.1f".format(s.lab.a)}, ${"%.1f".format(s.lab.b)}) · " +
-                    "OKLCH(${"%.2f".format(s.oklch.l)}, ${"%.3f".format(s.oklch.c)}, ${"%.0f".format(s.oklch.h)}°)",
-                style = ChromaTabularMetricStyle,
+                text = "$labText · $oklchText",
+                style = ChromaTabularMetricStyle.copy(textDirection = TextDirection.Ltr),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CatalogMatchesSection(
     state: InspectorUiState,
@@ -222,9 +231,10 @@ private fun CatalogMatchesSection(
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.inspector_matches_title), style = MaterialTheme.typography.titleMedium)
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 FilterChip(
                     selected = state.sourceFilter == null,
@@ -366,7 +376,7 @@ private fun MultiLightProBody(
             onValueChange = { pairTitle = it },
             label = { Text(stringResource(R.string.inspector_sample_name_label)) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("inspector_sample_name_input"),
         )
         Button(
             onClick = {
@@ -524,9 +534,13 @@ private fun PaletteHarmoniesSection(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(stringResource(R.string.inspector_palette_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.inspector_palette_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
                 ProInstrumentBadge(isProActive = state.tier == AppTier.PRO)
             }
             if (state.tier == AppTier.FREE) {

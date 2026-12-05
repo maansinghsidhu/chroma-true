@@ -64,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.chromatruelab.R
@@ -78,6 +79,7 @@ import io.appfactory.chromatruelab.ui.components.DeltaEBadge
 import io.appfactory.chromatruelab.ui.components.ProInstrumentBadge
 import io.appfactory.chromatruelab.ui.components.SwatchChipSquare
 import io.appfactory.chromatruelab.ui.theme.ChromaTabularMetricStyle
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -281,6 +283,7 @@ private fun ApertureCycleButton(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReticleAndVisionControls(
     state: StudioUiState,
@@ -291,10 +294,10 @@ fun ReticleAndVisionControls(
 ) {
     val haptics = LocalHapticFeedback.current
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             ReticleMode.entries.forEach { mode ->
                 FilterChip(
@@ -328,6 +331,7 @@ fun ReticleAndVisionControls(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DaltonizationChipsRow(
     state: StudioUiState,
@@ -335,10 +339,10 @@ private fun DaltonizationChipsRow(
     onToggleIntent: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         DaltonizationMode.entries.forEach { mode ->
             val modeTitle = stringResource(mode.titleRes)
@@ -493,18 +497,30 @@ private fun SpecimenMetricsBlock(sample: SampledColorInfo) {
         }
         Text(
             text = "${sample.hex}  RGB(${sample.red},${sample.green},${sample.blue})",
-            style = ChromaTabularMetricStyle,
+            style = ChromaTabularMetricStyle.copy(textDirection = TextDirection.Ltr),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.align(Alignment.CenterVertically),
         )
     }
     val labText =
-        "L*a*b*(${"%.1f".format(sample.lab.l)}, ${"%.1f".format(sample.lab.a)}, ${"%.1f".format(sample.lab.b)})"
+        String.format(
+            Locale.US,
+            "L*a*b*(%.1f, %.1f, %.1f)",
+            sample.lab.l,
+            sample.lab.a,
+            sample.lab.b,
+        )
     val oklchText =
-        "OKLCH(${"%.2f".format(sample.oklch.l)}, ${"%.2f".format(sample.oklch.c)}, ${"%.0f".format(sample.oklch.h)}°)"
+        String.format(
+            Locale.US,
+            "OKLCH(%.2f, %.2f, %.0f°)",
+            sample.oklch.l,
+            sample.oklch.c,
+            sample.oklch.h,
+        )
     Text(
         text = "$labText · $oklchText",
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

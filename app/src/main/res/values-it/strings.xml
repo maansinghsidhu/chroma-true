@@ -336,7 +336,7 @@
 
     <!-- Settings Screen, Language Picker, Dialogs & Legal -->
     <string name="settings_error_no_doc_picker">Nessun selettore documenti disponibile su questo dispositivo</string>
-    <string name="settings_account_foss_title" formatted="false">100% Offline &amp; Air-Gapped</string>
+    <string name="settings_account_foss_title" formatted="false">100% Offline &amp; Isolato</string>
     <string name="settings_account_foss_desc">Le build FOSS salvano campioni, tavole e calibrazioni solo sul dispositivo senza rete né tracciamento. Usa Esporta JSON qui sotto.</string>
     <string name="settings_account_cloud_title">Account &amp; Sync Cloud</string>
     <string name="settings_account_cloud_desc" formatted="false">Esegui il backup di campioni, tavole e calibrazioni tra dispositivi. Fotocamera e strumenti colore restano 100% offline.</string>
@@ -361,7 +361,7 @@
     <string name="settings_dynamic_color_title">Material You (Interfaccia Colorata)</string>
     <string name="settings_dynamic_color_subtitle" formatted="false">Accento sfondo opzionale; Studio mantiene grigio neutro 18% per valutazione colori senza distorsioni.</string>
     <string name="settings_room_cal_format">Cal. Stanza: %1$s</string>
-    <string name="settings_btn_reset_awb">Reset AWB</string>
+    <string name="settings_btn_reset_awb">Ripristina AWB</string>
 
     <string name="settings_language_title">Lingua</string>
     <string name="settings_language_change">Cambia</string>

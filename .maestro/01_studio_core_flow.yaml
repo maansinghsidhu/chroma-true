@@ -1,16 +1,17 @@
 appId: io.appfactory.chromatruelab
 ---
-# Stage 2 E2E Core Studio -> Inspector -> Plans -> Boards Flow (FOSS Debug Build)
+# Flow 1: Studio Optical Controls, Calibration, Daltonization, Resistor, Pro Sheet & Free Inspector
 - launchApp:
     clearState: true
 
-# App launches directly into Studio with no forced login or blocking paywall
+# Initial launch directly into Studio (no login/paywall gate)
 - assertVisible: "Studio"
 - assertVisible: "AUTO AWB"
 - assertVisible: "Loupe"
-- takeScreenshot: maestro-artifacts/01_studio_loupe
+- assertVisible: "25px"
+- takeScreenshot: maestro-artifacts/buttons/01_studio_initial
 
-# If no live camera is active, verify the offline optical reference swatch bench
+# Reference Bench swatches (when camera permission not granted)
 - runFlow:
     when:
       visible: "Optical Reference & Photo Bench"
@@ -21,33 +22,130 @@ appId: io.appfactory.chromatruelab
       - tapOn: "RAL 6003 Olive"
       - scrollUntilVisible:
           element: ".*#424632.*"
-          direction: DOWN
+          direction: UP
       - assertVisible: ".*#424632.*"
+      - takeScreenshot: maestro-artifacts/buttons/02_studio_ref_ral_olive
+      - scrollUntilVisible:
+          element: "Signal Red"
+          direction: DOWN
+      - tapOn: "Signal Red"
+      - scrollUntilVisible:
+          element: ".*#B81D13.*"
+          direction: UP
+      - assertVisible: ".*#B81D13.*"
+      - takeScreenshot: maestro-artifacts/buttons/03_studio_ref_signal_red
 
-# Open Inspector and verify CIELAB ΔE2000 matches
+# Scroll back to top telemetry bar and verify Aperture Cycle, Auto-TTS, Freeze, Torch, Speak
 - scrollUntilVisible:
-    element: "Inspect"
-    direction: DOWN
-- tapOn: "Inspect"
-- scrollUntilVisible:
-    element: "Perceptual CIELAB ΔE2000 Matches"
-    direction: DOWN
-- assertVisible: "Perceptual CIELAB ΔE2000 Matches"
-- takeScreenshot: maestro-artifacts/02_inspector_matches
+    element: "AUTO AWB"
+    direction: UP
+- tapOn: "25px"
+- assertVisible: "64px"
+- tapOn: "64px"
+- assertVisible: "1px"
+- tapOn: "1px"
+- assertVisible: "9px"
+- tapOn: "9px"
+- assertVisible: "25px"
+- takeScreenshot: maestro-artifacts/buttons/04_studio_aperture_cycle
 
-# Return to Studio, test Pro Studio preview sheet navigation to Plans, then calibrate & save
-- tapOn: "Studio"
+- tapOn: "Enable spoken color cues"
+- assertVisible: "Disable spoken color cues"
+- tapOn: "Disable spoken color cues"
+- assertVisible: "Enable spoken color cues"
+
+- tapOn: "Freeze frame"
+- assertVisible: "Resume live sampling"
+- tapOn: "Resume live sampling"
+- assertVisible: "Freeze frame"
+
+- tapOn: "Turn on flashlight"
+- assertVisible: "Turn off flashlight"
+- tapOn: "Turn off flashlight"
+- assertVisible: "Turn on flashlight"
+
+- scrollUntilVisible:
+    element: "Speak color name aloud"
+    direction: DOWN
+- tapOn: "Speak color name aloud"
+
+# Daltonization CVD modes + Assist/Simulate toggle
+- scrollUntilVisible:
+    element: "◐ PROTAN"
+    direction: UP
+- tapOn: "◐ PROTAN"
+- scrollUntilVisible:
+    element: "Assist (Daltonize)"
+    direction: DOWN
+- assertVisible: "Assist (Daltonize)"
+- takeScreenshot: maestro-artifacts/buttons/05_studio_dalton_protan
+- tapOn: "Assist (Daltonize)"
+- assertVisible: "Simulate CVD"
+- takeScreenshot: maestro-artifacts/buttons/06_studio_dalton_simulate
+- scrollUntilVisible:
+    element: "○ OFF"
+    direction: UP
+- tapOn: "○ OFF"
+- assertNotVisible: "Simulate CVD"
+
+# Resistor & Wire reticle mode
+- tapOn: "Resistor & Wire"
+- scrollUntilVisible:
+    element: ".*Ω.*|Align 4 resistor bands.*"
+    direction: DOWN
+- assertVisible: ".*Ω.*|Align 4 resistor bands.*"
+- takeScreenshot: maestro-artifacts/buttons/07_studio_resistor_mode
+
+# Surface AI Free tier -> Pro Preview BottomSheet -> View Pro Plans -> Back
+- scrollUntilVisible:
+    element: "Surface AI"
+    direction: UP
 - tapOn: "Surface AI"
 - scrollUntilVisible:
     element: "Preview Pro"
     direction: DOWN
 - tapOn: "Preview Pro"
 - assertVisible: "ChromaTrue Pro Studio"
+- takeScreenshot: maestro-artifacts/buttons/08_studio_pro_sheet
 - tapOn: "View Pro Plans"
+- assertVisible: "ChromaTrue Plans"
 - assertVisible: "Free vs. Pro Studio"
-- back
+- takeScreenshot: maestro-artifacts/buttons/09_plans_from_sheet
+- tapOn: "Back"
+- assertVisible: "Studio"
 
+# White-Paper D65 Calibration, Telemetry Pill Reset, Save & Inspect
 - tapOn: "Loupe"
+- runFlow:
+    when:
+      visible: "Optical Reference & Photo Bench"
+    commands:
+      - scrollUntilVisible:
+          element: "White Paper"
+          direction: DOWN
+      - tapOn: "White Paper"
+- scrollUntilVisible:
+    element: "White Cal"
+    direction: DOWN
+- tapOn: "White Cal"
+- extendedWaitUntil:
+    visible: "D65 CAL.*"
+    timeout: 6000
+- takeScreenshot: maestro-artifacts/buttons/10_studio_white_cal
+- extendedWaitUntil:
+    notVisible: "White-paper calibrated.*"
+    timeout: 6000
+- scrollUntilVisible:
+    element: "D65 CAL.*"
+    direction: UP
+- tapOn: "D65 CAL.*"
+- extendedWaitUntil:
+    visible: "AUTO AWB"
+    timeout: 6000
+- extendedWaitUntil:
+    notVisible: "Reset to auto.*"
+    timeout: 6000
+
 - scrollUntilVisible:
     element: "White Cal"
     direction: DOWN
@@ -58,14 +156,27 @@ appId: io.appfactory.chromatruelab
 - extendedWaitUntil:
     notVisible: "White-paper calibrated.*"
     timeout: 6000
-- scrollUntilVisible:
-    element: "Save"
-    direction: DOWN
 - tapOn: "Save"
+- extendedWaitUntil:
+    notVisible: "Saved .*"
+    timeout: 6000
 
-- tapOn: "Boards"
+# Navigate to Inspector and verify Free Pro Preview sheets on Multi-Light & Palette
+- tapOn: "Inspect"
 - scrollUntilVisible:
-    element: "Saved Swatches \\(1\\)"
+    element: "Perceptual CIELAB ΔE2000 Matches"
     direction: DOWN
-- assertVisible: "Saved Swatches \\(1\\)"
-- takeScreenshot: maestro-artifacts/03_boards_saved
+- assertVisible: "Perceptual CIELAB ΔE2000 Matches"
+- takeScreenshot: maestro-artifacts/buttons/11_inspector_free
+- scrollUntilVisible:
+    element: "Preview Pro Multi-Light Cards"
+    direction: DOWN
+- tapOn: "Preview Pro Multi-Light Cards"
+- assertVisible: "ChromaTrue Pro Studio"
+- tapOn: "Continue with Free Tier"
+- scrollUntilVisible:
+    element: "Preview Pro Palette Studio"
+    direction: DOWN
+- tapOn: "Preview Pro Palette Studio"
+- assertVisible: "ChromaTrue Pro Studio"
+- tapOn: "Continue with Free Tier"

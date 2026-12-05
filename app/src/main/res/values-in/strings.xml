@@ -124,7 +124,7 @@
     <string name="studio_ref_cobalt_blue">Biru Kobalt</string>
     <string name="studio_ref_swiss_coffee">Putih Swiss</string>
     <string name="studio_ref_terracotta">Terakota</string>
-    <string name="studio_ref_teal_mineral">Teal Mineral</string>
+    <string name="studio_ref_teal_mineral">Biru Toska Mineral</string>
     <string name="studio_ref_ochre_yellow">Kuning Oker</string>
     <string name="studio_ref_white_paper">Kertas Putih</string>
     <string name="studio_msg_decode_failed">Tidak dapat membaca gambar yang dipilih</string>
@@ -361,7 +361,7 @@
     <string name="settings_dynamic_color_title">Material You Chrome (UI Berwarna)</string>
     <string name="settings_dynamic_color_subtitle" formatted="false">Aksen wallpaper opsional; Studio menjaga abu-abu netral 18% agar penilaian warna bebas bias.</string>
     <string name="settings_room_cal_format">Kal. Ruang: %1$s</string>
-    <string name="settings_btn_reset_awb">Reset AWB</string>
+    <string name="settings_btn_reset_awb">Atur Ulang AWB</string>
 
     <string name="settings_language_title">Bahasa</string>
     <string name="settings_language_change">Ubah</string>

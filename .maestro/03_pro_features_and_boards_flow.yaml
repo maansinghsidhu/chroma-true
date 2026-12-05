@@ -1,0 +1,216 @@
+appId: io.appfactory.chromatruelab
+---
+# Flow 3: Pro Surface AI, Inspector Filters & Multi-Light Cards, Boards CRUD, Pinning, Search & Export
+- launchApp:
+    clearState: true
+    permissions:
+      android.permission.CAMERA: deny
+
+# Enable Pro Studio Preview first
+- tapOn:
+    id: "nav_tab_settings"
+- scrollUntilVisible:
+    element: "Developer Preview"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Developer Preview"
+- scrollUntilVisible:
+    element: "Enable Pro Studio Preview"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Enable Pro Studio Preview"
+- extendedWaitUntil:
+    notVisible: "Pro Studio preview enabled"
+    timeout: 6000
+
+# Verify Boards empty state & Open Live Studio CTA
+- tapOn:
+    id: "nav_tab_boards"
+- scrollUntilVisible:
+    element: "Your Swatch Vault Is Empty"
+    direction: DOWN
+- assertVisible: "Your Swatch Vault Is Empty"
+- takeScreenshot: maestro-artifacts/buttons/23_boards_empty
+- tapOn: "Open Live Studio"
+- assertVisible: "Optical Reference & Photo Bench"
+
+# Save 2 swatches from Reference Bench
+- scrollUntilVisible:
+    element: "RAL 6003 Olive"
+    direction: DOWN
+- tapOn: "RAL 6003 Olive"
+- scrollUntilVisible:
+    element: "Save"
+    direction: DOWN
+- tapOn: "Save"
+- extendedWaitUntil:
+    notVisible: "Saved .*"
+    timeout: 6000
+
+- scrollUntilVisible:
+    element: "Cobalt Blue"
+    direction: DOWN
+- tapOn: "Cobalt Blue"
+- scrollUntilVisible:
+    element: "Save"
+    direction: DOWN
+- tapOn: "Save"
+- extendedWaitUntil:
+    notVisible: "Saved .*"
+    timeout: 6000
+
+# Run Pro Surface AI Isolate
+- scrollUntilVisible:
+    element: "Surface AI"
+    direction: UP
+- tapOn: "Surface AI"
+- scrollUntilVisible:
+    element: "Isolate"
+    direction: DOWN
+- tapOn: "Isolate"
+- extendedWaitUntil:
+    visible: "Glare/Shadow Rejected.*"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/24_studio_pro_surface_ai
+- extendedWaitUntil:
+    notVisible: "Surface isolated cleanly"
+    timeout: 6000
+
+# Navigate to Inspector: test catalog filter chips, Multi-Light lock/save/delete, and Palette
+- scrollUntilVisible:
+    element: "Inspect"
+    direction: DOWN
+- tapOn: "Inspect"
+- scrollUntilVisible:
+    element: "RAL Classic"
+    direction: DOWN
+- tapOn: "RAL Classic"
+- takeScreenshot: maestro-artifacts/buttons/25_inspector_ral_filter
+- tapOn: "CSS / Web"
+- tapOn: "Paint Family"
+- tapOn: "All Catalogs"
+
+- scrollUntilVisible:
+    element: "Lock Light A"
+    direction: DOWN
+- tapOn: "Lock Light A"
+- tapOn: "Lock Light B"
+- scrollUntilVisible:
+    element: "Save Multi-Light Card"
+    direction: DOWN
+- tapOn:
+    id: "inspector_sample_name_input"
+- inputText: "Kitchen Wall"
+- hideKeyboard
+- tapOn: "Save Multi-Light Card"
+- extendedWaitUntil:
+    visible: "Kitchen Wall"
+    timeout: 6000
+- takeScreenshot: maestro-artifacts/buttons/26_inspector_multilight_saved
+- extendedWaitUntil:
+    notVisible: "Saved Multi-Light Card.*"
+    timeout: 6000
+- tapOn: "Delete comparison"
+- assertNotVisible: "Kitchen Wall"
+
+- scrollUntilVisible:
+    element: "Extracted Surface Palette"
+    direction: DOWN
+- assertVisible: "Extracted Surface Palette"
+- takeScreenshot: maestro-artifacts/buttons/27_inspector_palette_harmonies
+
+# Navigate to Boards: verify saved swatches, create board, pin swatch, search, export, delete
+- tapOn:
+    id: "nav_tab_boards"
+- scrollUntilVisible:
+    element: "Saved Swatches \\(2\\)"
+    direction: DOWN
+- assertVisible: "Saved Swatches \\(2\\)"
+- takeScreenshot: maestro-artifacts/buttons/28_boards_saved_swatches
+
+- scrollUntilVisible:
+    element:
+      id: "boards_create_name_input"
+    direction: UP
+- tapOn:
+    id: "boards_create_name_input"
+- inputText: "Kitchen Trim"
+- hideKeyboard
+- tapOn: "Create"
+- extendedWaitUntil:
+    visible: "Kitchen Trim"
+    timeout: 6000
+- takeScreenshot: maestro-artifacts/buttons/29_boards_project_created
+- extendedWaitUntil:
+    notVisible: "Created board.*"
+    timeout: 6000
+
+- scrollUntilVisible:
+    element: "Pin to Home Widget"
+    direction: DOWN
+- tapOn: "Pin to Home Widget"
+- extendedWaitUntil:
+    visible: "Unpin from Home Widget"
+    timeout: 4000
+- extendedWaitUntil:
+    notVisible: "Pinned .*"
+    timeout: 6000
+
+- scrollUntilVisible:
+    element:
+      id: "boards_search_input"
+    direction: UP
+- tapOn:
+    id: "boards_search_input"
+- inputText: "#424632"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Saved Swatches \\(1\\)"
+    direction: DOWN
+- assertVisible: "Saved Swatches \\(1\\)"
+- takeScreenshot: maestro-artifacts/buttons/30_boards_search_filtered
+- scrollUntilVisible:
+    element:
+      id: "boards_search_input"
+    direction: UP
+- tapOn:
+    id: "boards_search_input"
+- eraseText: 10
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Saved Swatches \\(2\\)"
+    direction: DOWN
+- assertVisible: "Saved Swatches \\(2\\)"
+
+# Pro Export Studio: SVG Board (verifies Android Sharesheet opens and returns cleanly)
+- scrollUntilVisible:
+    element: "SVG Board"
+    direction: UP
+- tapOn: "SVG Board"
+- extendedWaitUntil:
+    notVisible: "Studio Board Export"
+    timeout: 6000
+- takeScreenshot: maestro-artifacts/buttons/31_boards_export_sharesheet
+- back
+- assertVisible: "Studio Board Export"
+- extendedWaitUntil:
+    notVisible: "Prepared .*"
+    timeout: 6000
+
+# Delete board and swatches back to clean empty state
+- scrollUntilVisible:
+    element: "Delete board Kitchen Trim"
+    direction: DOWN
+- tapOn: "Delete board Kitchen Trim"
+- assertNotVisible: "Kitchen Trim"
+
+- scrollUntilVisible:
+    element: "Delete swatch"
+    direction: DOWN
+- tapOn: "Delete swatch"
+- tapOn: "Delete swatch"
+- scrollUntilVisible:
+    element: "Your Swatch Vault Is Empty"
+    direction: DOWN
+- assertVisible: "Your Swatch Vault Is Empty"
+- takeScreenshot: maestro-artifacts/buttons/32_boards_deleted_empty

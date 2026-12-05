@@ -9,3 +9,4 @@ app/build/
 keystore.properties
 app/src/play/google-services.json
 graphify-out/
+.qa-artifacts/

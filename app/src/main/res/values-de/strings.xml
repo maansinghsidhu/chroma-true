@@ -272,7 +272,7 @@
     <string name="auth_btn_continue_google">Mit Google fortfahren</string>
     <string name="auth_divider_or">ODER</string>
     <string name="auth_mode_create_account">Konto erstellen</string>
-    <string name="auth_field_name_optional">Name (Optional)</string>
+    <string name="auth_field_name_optional">Name (optional)</string>
     <string name="auth_field_email">E-Mail-Adresse</string>
     <string name="auth_field_password">Passwort</string>
     <string name="auth_cd_hide_password">Passwort verbergen</string>
@@ -326,7 +326,7 @@
     <string name="sub_btn_restore">Käufe wiederherstellen</string>
     <string name="sub_btn_manage">Abo verwalten</string>
     <string name="sub_plan_subtitle_format">Lokale KI &amp; Export-Studio · %1$s</string>
-    <string name="sub_foss_title" formatted="false">100% Open Source &amp; Air-Gapped</string>
+    <string name="sub_foss_title" formatted="false">100 % Open Source &amp; Ohne Netzwerk</string>
     <string name="sub_foss_desc">Diese FOSS-Edition enthält kein Google Play Billing, keine Werbung und keine Netzwerkberechtigungen. Alle Optik-, CIELAB- und TFLite-Tools laufen lokal.</string>
     <string name="sub_msg_checkout_format">Starte Play Store-Kauf für %1$s…</string>
     <string name="sub_msg_billing_soon">Google Play-Käufe starten bald. Alle Pro-Funktionen kannst du jederzeit unter Einstellungen → Entwicklervorschau testen.</string>
@@ -336,7 +336,7 @@
 
     <!-- Settings Screen, Language Picker, Dialogs & Legal -->
     <string name="settings_error_no_doc_picker">Keine Dokumentauswahl auf diesem Gerät verfügbar</string>
-    <string name="settings_account_foss_title" formatted="false">100% Offline &amp; Air-Gapped</string>
+    <string name="settings_account_foss_title" formatted="false">100 % Offline &amp; Ohne Netzwerk</string>
     <string name="settings_account_foss_desc">FOSS-Builds speichern Farbfelder, Projekttafeln und Kalibrierungen strikt auf deinem Gerät ohne Netzwerkzugriff oder Tracker. Sicherung jederzeit per JSON-Export unten.</string>
     <string name="settings_account_cloud_title">Konto &amp; Cloud-Sync</string>
     <string name="settings_account_cloud_desc" formatted="false">Sichere deine Farbfelder, Tafeln und Kalibrierungen geräteübergreifend. Kamera- und Farbwerkzeuge bleiben 100% offline.</string>
@@ -361,7 +361,7 @@
     <string name="settings_dynamic_color_title">Material You-Akzent (Gefärbte UI)</string>
     <string name="settings_dynamic_color_subtitle" formatted="false">Optionaler Hintergrund-Akzent; das Studio behält neutrales 18 % Grau für unverfälschte Farbbeurteilung.</string>
     <string name="settings_room_cal_format">Raum-Kal.: %1$s</string>
-    <string name="settings_btn_reset_awb">AWB Reset</string>
+    <string name="settings_btn_reset_awb">AWB zurücksetzen</string>
 
     <string name="settings_language_title">Sprache</string>
     <string name="settings_language_change">Ändern</string>

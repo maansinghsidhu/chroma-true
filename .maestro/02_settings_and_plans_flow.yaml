@@ -1,38 +1,146 @@
 appId: io.appfactory.chromatruelab
 ---
-# Stage 2 E2E Settings, FOSS Plans, Legal Sheet & Pro Preview Flow
+# Flow 2: Settings, Themes, Language Dialog, Legal Sheets, Cache Clear, Plans & Pro Toggle
 - launchApp:
     clearState: true
 
-- tapOn: "Settings"
+- tapOn:
+    id: "nav_tab_settings"
 - assertVisible: "100% Offline & Air-Gapped"
-- takeScreenshot: maestro-artifacts/04_settings
+- takeScreenshot: maestro-artifacts/buttons/12_settings_free
 
-# Open Plans comparison screen and verify FOSS note
+# Open Plans screen, verify FOSS note & Legal footer sheets
 - scrollUntilVisible:
     element: "Compare Free vs. Pro Studio"
     direction: DOWN
     centerElement: true
 - tapOn: "Compare Free vs. Pro Studio"
-
 - assertVisible: "ChromaTrue Plans"
 - assertVisible: "Free vs. Pro Studio"
-- takeScreenshot: maestro-artifacts/05_plans
+- takeScreenshot: maestro-artifacts/buttons/13_plans_free
 - scrollUntilVisible:
     element: "100% Open Source & Air-Gapped"
     direction: DOWN
     centerElement: true
 - assertVisible: "100% Open Source & Air-Gapped"
-- back
+- scrollUntilVisible:
+    element: "Terms of Service"
+    direction: DOWN
+- tapOn: "Terms of Service"
+- assertVisible: "Close"
+- takeScreenshot: maestro-artifacts/buttons/14_plans_terms_sheet
+- tapOn: "Close"
+- tapOn: "Privacy Policy"
+- assertVisible: "Close"
+- tapOn: "Close"
+- tapOn: "Back"
+- assertVisible: "Subscription & Plan"
 
-# Open Privacy Policy bottom sheet (skipPartiallyExpanded=true renders Close visible immediately) and close it
+# Theme switching (Dark -> Light -> System) and Aperture preferences
+- scrollUntilVisible:
+    element: "Dark"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Dark"
+- takeScreenshot: maestro-artifacts/buttons/15_settings_dark_theme
+- tapOn: "Light"
+- takeScreenshot: maestro-artifacts/buttons/16_settings_light_theme
+- tapOn: "System"
+
+- scrollUntilVisible:
+    element: "64px"
+    direction: DOWN
+    centerElement: true
+- tapOn: "64px"
+- tapOn: "25px"
+
+# Toggle switches and Reset AWB
+- scrollUntilVisible:
+    element: "Tactile Instrument Haptics"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Tactile Instrument Haptics"
+- tapOn: "Tactile Instrument Haptics"
+- scrollUntilVisible:
+    element: "Auto-Speak Color Readouts (TTS)"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Auto-Speak Color Readouts (TTS)"
+- tapOn: "Auto-Speak Color Readouts (TTS)"
+- scrollUntilVisible:
+    element: "Material You Chrome (Tinted UI)"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Material You Chrome (Tinted UI)"
+- tapOn: "Material You Chrome (Tinted UI)"
+- scrollUntilVisible:
+    element: "Reset AWB"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Reset AWB"
+- extendedWaitUntil:
+    visible: "Room light calibration reset to Auto AWB"
+    timeout: 4000
+- extendedWaitUntil:
+    notVisible: "Room light calibration reset to Auto AWB"
+    timeout: 6000
+
+# Open Language picker dialog & dismiss cleanly
+- scrollUntilVisible:
+    element: "Language"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Language"
+- assertVisible: "Choose App Language"
+- takeScreenshot: maestro-artifacts/buttons/17_settings_language_dialog
+- tapOn: "Cancel"
+
+# Clear Temporary Cache confirmation dialog
+- scrollUntilVisible:
+    element: "Clear Temporary Cache"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Clear Temporary Cache"
+- assertVisible: "Clear Temporary Cache?"
+- takeScreenshot: maestro-artifacts/buttons/18_settings_clear_cache_dialog
+- tapOn: "Clear Cache"
+- extendedWaitUntil:
+    notVisible: "Temporary cache already clean|Cleared .* KB of temporary cache"
+    timeout: 6000
+
+# Legal sheets: Privacy Policy, Terms, Open-Source Licenses
 - scrollUntilVisible:
     element: "Privacy Policy"
     direction: DOWN
     centerElement: true
 - tapOn: "Privacy Policy"
 - assertVisible: "Close"
+- takeScreenshot: maestro-artifacts/buttons/19_settings_privacy_sheet
 - tapOn: "Close"
+
+- scrollUntilVisible:
+    element: "Open-Source Licenses"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Open-Source Licenses"
+- assertVisible: "Close"
+- takeScreenshot: maestro-artifacts/buttons/20_settings_licenses_sheet
+- tapOn: "Close"
+
+# Send Feedback (handles no email client snackbar or external chooser safely)
+- scrollUntilVisible:
+    element: "Send Feedback"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Send Feedback"
+- runFlow:
+    when:
+      notVisible: "About & Feedback"
+    commands:
+      - back
+- extendedWaitUntil:
+    notVisible: "No email app configured.*"
+    timeout: 6000
 
 # Expand Developer Preview and enable Pro Studio Preview
 - scrollUntilVisible:
@@ -45,10 +153,16 @@ appId: io.appfactory.chromatruelab
     direction: DOWN
     centerElement: true
 - tapOn: "Enable Pro Studio Preview"
-
-# Scroll back up and verify Plan summary reflects active Pro Preview
+- extendedWaitUntil:
+    notVisible: "Pro Studio preview enabled"
+    timeout: 6000
 - scrollUntilVisible:
     element: "Manage Plan & Features"
     direction: UP
     centerElement: true
-- assertVisible: "Manage Plan & Features"
+- assertVisible: "◆ PRO ACTIVE"
+- takeScreenshot: maestro-artifacts/buttons/21_settings_pro_active
+- tapOn: "Manage Plan & Features"
+- assertVisible: "Pro Studio Active"
+- takeScreenshot: maestro-artifacts/buttons/22_plans_pro_active
+- tapOn: "Back"

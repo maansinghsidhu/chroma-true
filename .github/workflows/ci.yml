@@ -29,6 +29,14 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Cache Robolectric Maven dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-robolectric-m2-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-m2-
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
@@ -56,11 +64,38 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Cache Robolectric Maven dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-robolectric-m2-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-m2-
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Build Dual-Flavor Release APKs (R8 Check) & FossDebug APK
         run: ./gradlew assembleFossRelease assemblePlayRelease assembleFossDebug --no-daemon
+
+      - name: FOSS Binary Purity Check
+        run: |
+          FOSS_APK=$(find app/build/outputs/apk/foss/release -name "*.apk" | head -n 1)
+          test -n "$FOSS_APK"
+          python3 - << 'PYEOF'
+          import glob, zipfile, sys
+          apk = sorted(glob.glob("app/build/outputs/apk/foss/release/*.apk"))[0]
+          forbidden = [b"com/google/firebase", b"com/google/android/gms", b"com/google/android/play"]
+          with zipfile.ZipFile(apk) as zf:
+              dex_names = [n for n in zf.namelist() if n.endswith(".dex")]
+              for name in dex_names:
+                  data = zf.read(name)
+                  for pat in forbidden:
+                      if pat in data:
+                          print(f"FORBIDDEN GMS/FIREBASE REFERENCE {pat!r} IN {apk}:{name}")
+                          sys.exit(1)
+          print(f"FOSS binary purity verified ({len(dex_names)} dex files checked in {apk})")
+          PYEOF
 
       - name: Enable KVM hardware acceleration
         run: |

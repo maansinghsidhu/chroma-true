@@ -183,6 +183,8 @@ fun ProInstrumentBadge(
             text = label,
             style = ChromaTabularMetricStyle.copy(fontWeight = FontWeight.Bold),
             color = fg,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
         )
     }
