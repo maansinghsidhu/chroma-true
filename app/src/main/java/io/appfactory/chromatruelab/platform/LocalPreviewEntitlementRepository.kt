@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 
 private val Context.entitlementDataStore by preferencesDataStore(name = "entitlements")
@@ -29,6 +31,8 @@ class LocalPreviewEntitlementRepository(
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) : EntitlementRepository {
     private val tierKey = stringPreferencesKey("preview_tier")
+    private val tierMutex = Mutex()
+    private var hasExplicitWrite: Boolean = false
     private val _tier = MutableStateFlow(AppTier.FREE)
     private val _source = MutableStateFlow(EntitlementSource.DEFAULT_FREE)
 
@@ -37,25 +41,40 @@ class LocalPreviewEntitlementRepository(
     override val isBillingLive: Boolean = BuildConfig.BILLING_ENABLED
 
     init {
-        scope.launch { refreshEntitlements() }
+        scope.launch {
+            tierMutex.withLock {
+                if (!hasExplicitWrite) {
+                    refreshUnlocked()
+                }
+            }
+        }
     }
 
     override suspend fun setPreviewTier(tier: AppTier) {
-        try {
-            context.entitlementDataStore.edit { prefs ->
-                prefs[tierKey] = tier.name
+        tierMutex.withLock {
+            hasExplicitWrite = true
+            try {
+                context.entitlementDataStore.edit { prefs ->
+                    prefs[tierKey] = tier.name
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: IOException) {
+                // Fallback to in-memory update if DataStore disk write fails
+            } catch (_: IllegalStateException) {
+                // Safe guard for closed DataStore
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: IOException) {
-            // Fallback to in-memory update if DataStore disk write fails
-        } catch (_: IllegalStateException) {
-            // Safe guard for closed DataStore
+            applyTier(tier)
         }
-        applyTier(tier)
     }
 
     override suspend fun refreshEntitlements() {
+        tierMutex.withLock {
+            refreshUnlocked()
+        }
+    }
+
+    private suspend fun refreshUnlocked() {
         val prefs =
             context.entitlementDataStore.data
                 .catch { error ->

@@ -249,6 +249,9 @@ class AppRootUiTest {
             .assertIsDisplayed()
 
         composeRule.onNodeWithText("Surface AI").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithText("Isolate").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("Isolate").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule
