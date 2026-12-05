@@ -75,6 +75,7 @@ import io.appfactory.chromatruelab.ui.components.SwatchChipSquare
 import io.appfactory.chromatruelab.ui.screens.studio.SurfaceMaskPreviewThumbnail
 import io.appfactory.chromatruelab.ui.theme.ChromaTabularHeroStyle
 import io.appfactory.chromatruelab.ui.theme.ChromaTabularMetricStyle
+import java.util.Locale
 
 @Composable
 fun InspectorScreen(
@@ -204,10 +205,11 @@ private fun ActiveSpecimenHeroCard(state: InspectorUiState) {
                 (s.lab.l / 100.0).toFloat(),
                 MaterialTheme.colorScheme.primary,
             )
+            val labText = String.format(Locale.US, "L*a*b*(%.1f, %.1f, %.1f)", s.lab.l, s.lab.a, s.lab.b)
+            val oklchText =
+                String.format(Locale.US, "OKLCH(%.2f, %.3f, %.0f°)", s.oklch.l, s.oklch.c, s.oklch.h)
             Text(
-                text =
-                "L*a*b*(${"%.1f".format(s.lab.l)}, ${"%.1f".format(s.lab.a)}, ${"%.1f".format(s.lab.b)}) · " +
-                    "OKLCH(${"%.2f".format(s.oklch.l)}, ${"%.3f".format(s.oklch.c)}, ${"%.0f".format(s.oklch.h)}°)",
+                text = "$labText · $oklchText",
                 style = ChromaTabularMetricStyle.copy(textDirection = TextDirection.Ltr),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

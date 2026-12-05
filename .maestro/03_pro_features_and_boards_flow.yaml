@@ -87,7 +87,13 @@ appId: io.appfactory.chromatruelab
 - tapOn: "RAL Classic"
 - takeScreenshot: maestro-artifacts/buttons/25_inspector_ral_filter
 - tapOn: "CSS / Web"
+- scrollUntilVisible:
+    element: "Paint Family"
+    direction: RIGHT
 - tapOn: "Paint Family"
+- scrollUntilVisible:
+    element: "All Catalogs"
+    direction: LEFT
 - tapOn: "All Catalogs"
 
 - scrollUntilVisible:

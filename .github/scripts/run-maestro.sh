@@ -65,7 +65,9 @@ if [ -d ".maestro" ] && [ -n "$(find .maestro -maxdepth 1 -name '*.yaml' -o -nam
   maestro test .maestro/ \
     --format junit \
     --output maestro-artifacts/maestro-report.xml \
+    --test-output-dir maestro-artifacts/raw-test-output \
     --debug-output maestro-artifacts/debug || MAESTRO_EXIT=$?
+  find maestro-artifacts/raw-test-output maestro-artifacts/debug "$HOME/.maestro/tests" -type f -name '[0-9][0-9]_*.png' -exec cp -f {} maestro-artifacts/buttons/ \; 2>/dev/null || true
 else
   echo "No .maestro/*.yaml flows found; capturing launch screenshot only."
   adb shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1
