@@ -34,9 +34,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -176,6 +180,7 @@ private fun LaunchIntentBridge(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Suppress("LongParameterList")
 @Composable
 private fun AppShellScaffold(
@@ -215,7 +220,7 @@ private fun AppShellScaffold(
         }
 
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = scaffoldInsets,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -264,6 +269,7 @@ private fun ChromaBottomNavigationBar(
             NavigationBarItem(
                 selected = currentRoute == dest.route,
                 onClick = { onSelect(dest) },
+                modifier = Modifier.testTag("nav_tab_${dest.route}"),
                 icon = { Icon(dest.icon, contentDescription = null) },
                 label = { Text(stringResource(dest.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             )
@@ -285,6 +291,7 @@ private fun ChromaSideNavigationRail(
             NavigationRailItem(
                 selected = currentRoute == dest.route,
                 onClick = { onSelect(dest) },
+                modifier = Modifier.testTag("nav_tab_${dest.route}"),
                 icon = { Icon(dest.icon, contentDescription = null) },
                 label = { Text(stringResource(dest.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             )

@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-mkdir -p maestro-artifacts
+mkdir -p maestro-artifacts/buttons maestro-artifacts/i18n
 export PATH="$HOME/.maestro/bin:$PATH"
 maestro --version
 
+APP_ID="io.appfactory.chromatruelab"
 APK="$(find app/build/outputs/apk/foss/debug -name "*.apk" | head -n 1)"
 if [ -z "$APK" ]; then
   echo "No fossDebug APK found!"
   exit 1
 fi
-echo "Installing $APK..."
+echo "Installing $APK (expected package: $APP_ID)..."
 adb install -r "$APK"
+adb shell pm list packages "$APP_ID" | grep -q "$APP_ID"
 
+adb logcat -c
 adb shell screenrecord --time-limit 180 /sdcard/maestro-run.mp4 &
 REC_PID=$!
 
@@ -24,7 +27,7 @@ if [ -d ".maestro" ] && [ -n "$(find .maestro -maxdepth 1 -name '*.yaml' -o -nam
     --debug-output maestro-artifacts/debug || MAESTRO_EXIT=$?
 else
   echo "No .maestro/*.yaml flows found; capturing launch screenshot only."
-  adb shell monkey -p io.appfactory.chromatruelab -c android.intent.category.LAUNCHER 1
+  adb shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1
   sleep 4
 fi
 
@@ -34,4 +37,117 @@ wait "$REC_PID" || true
 sleep 2
 adb pull /sdcard/maestro-run.mp4 maestro-artifacts/maestro-run.mp4 || true
 
+if adb logcat -d | grep -q "FATAL EXCEPTION"; then
+  echo "FATAL EXCEPTION detected during Maestro button flows!"
+  adb logcat -d | grep -A 30 "FATAL EXCEPTION" | tee maestro-artifacts/maestro-fatal.log
+  MAESTRO_EXIT=1
+fi
+
+echo "=== Starting 13-language emulator screenshot sweep ==="
+adb shell pm clear "$APP_ID" >/dev/null 2>&1 || true
+
+I18N_FAIL=0
+LOCALES=(en es pt-BR fr de it ja ko zh-CN hi id tr ar)
+
+for LOCALE in "${LOCALES[@]}"; do
+  echo "Capturing locale: $LOCALE"
+  adb logcat -c
+  adb shell cmd locale set-app-locales "$APP_ID" --locales "$LOCALE"
+  adb shell am force-stop "$APP_ID"
+  adb shell am start -n "$APP_ID/.MainActivity"
+
+  SETTINGS_COORDS=""
+  for _attempt in $(seq 1 12); do
+    sleep 1
+    adb shell uiautomator dump /sdcard/uidump.xml >/dev/null 2>&1 || true
+    SETTINGS_COORDS="$(adb shell cat /sdcard/uidump.xml 2>/dev/null | python3 -c '
+import sys, re, xml.etree.ElementTree as ET
+raw = sys.stdin.read()
+start = raw.find("<hierarchy")
+if start < 0:
+    sys.exit(0)
+try:
+    root = ET.fromstring(raw[start:])
+    for node in root.iter("node"):
+        if node.attrib.get("resource-id") == "nav_tab_settings":
+            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
+            if m:
+                x = (int(m.group(1)) + int(m.group(3))) // 2
+                y = (int(m.group(2)) + int(m.group(4))) // 2
+                print(f"{x} {y}")
+                break
+except Exception:
+    pass
+' || true)"
+    if [ -n "$SETTINGS_COORDS" ]; then
+      break
+    fi
+  done
+
+  sleep 1
+  adb exec-out screencap -p > "maestro-artifacts/i18n/${LOCALE}_01_home.png"
+
+  if [ -n "$SETTINGS_COORDS" ]; then
+    read -r TAP_X TAP_Y <<< "$SETTINGS_COORDS"
+    adb shell input tap "$TAP_X" "$TAP_Y"
+    sleep 1.5
+    adb exec-out screencap -p > "maestro-artifacts/i18n/${LOCALE}_02_settings.png"
+  else
+    echo "WARNING: Could not locate nav_tab_settings for $LOCALE"
+  fi
+
+  if adb logcat -d | grep -q "FATAL EXCEPTION"; then
+    echo "FATAL EXCEPTION detected for locale $LOCALE!"
+    adb logcat -d | grep -A 30 "FATAL EXCEPTION" | tee "maestro-artifacts/i18n/${LOCALE}_fatal.log"
+    I18N_FAIL=1
+  fi
+done
+
+adb shell cmd locale set-app-locales "$APP_ID" --locales "en" >/dev/null 2>&1 || true
+
+echo "=== Generating contact sheets with Pillow ==="
+python3 - << 'PYEOF'
+import os, glob, math, subprocess, sys
+
+try:
+    from PIL import Image, ImageDraw
+except ImportError:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "pillow"])
+    from PIL import Image, ImageDraw
+
+def make_contact_sheet(pattern, out_path, cols=5, thumb_w=270, thumb_h=600, label_h=28):
+    files = sorted(glob.glob(pattern))
+    if not files:
+        print(f"No files matched {pattern}")
+        return
+    rows = math.ceil(len(files) / cols)
+    pad = 12
+    cell_w = thumb_w + pad
+    cell_h = thumb_h + label_h + pad
+    sheet = Image.new("RGB", (cols * cell_w + pad, rows * cell_h + pad), (24, 24, 28))
+    draw = ImageDraw.Draw(sheet)
+    for idx, fp in enumerate(files):
+        r, c = divmod(idx, cols)
+        x = pad + c * cell_w
+        y = pad + r * cell_h
+        try:
+            with Image.open(fp) as im:
+                im = im.convert("RGB")
+                im.thumbnail((thumb_w, thumb_h), Image.Resampling.LANCZOS)
+                sheet.paste(im, (x, y))
+        except Exception as exc:
+            draw.rectangle([x, y, x + thumb_w, y + thumb_h], outline=(220, 60, 60))
+            draw.text((x + 8, y + 8), str(exc)[:30], fill=(220, 60, 60))
+        name = os.path.basename(fp)
+        draw.text((x + 4, y + thumb_h + 6), name[:34], fill=(235, 235, 240))
+    sheet.save(out_path, optimize=True)
+    print(f"Saved {out_path} ({len(files)} images)")
+
+make_contact_sheet("maestro-artifacts/buttons/*.png", "maestro-artifacts/buttons_contact_sheet.png", cols=6)
+make_contact_sheet("maestro-artifacts/i18n/*.png", "maestro-artifacts/i18n_contact_sheet.png", cols=6)
+PYEOF
+
+if [ "$I18N_FAIL" -ne 0 ]; then
+  exit 1
+fi
 exit "$MAESTRO_EXIT"

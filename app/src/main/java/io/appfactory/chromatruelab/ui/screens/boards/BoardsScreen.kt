@@ -317,7 +317,12 @@ private fun CreateBoardCard(onCreate: (String) -> Unit) {
                     modifier = Modifier.heightIn(min = 52.dp),
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null)
-                    Text(stringResource(R.string.action_create), maxLines = 1)
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        stringResource(R.string.action_create),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

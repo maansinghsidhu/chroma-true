@@ -562,7 +562,7 @@ private fun OpticalAndThemeSection(
                         selected = s.aperture == ap,
                         onClick = { viewModel.updateSettings { it.copy(aperture = ap) } },
                         modifier = Modifier.heightIn(min = 48.dp),
-                        label = { Text(ap.label, maxLines = 1) },
+                        label = { Text(ap.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }
@@ -696,10 +696,13 @@ private fun LanguageSectionCard(
                     )
                 }
             }
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.settings_language_change),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
