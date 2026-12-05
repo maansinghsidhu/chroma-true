@@ -1024,7 +1024,7 @@ private fun sendFeedbackEmail(
 ) {
     val mailIntent =
         Intent(Intent.ACTION_SENDTO).apply {
-            data = Uri.parse("mailto:support@appfactory.io")
+            data = Uri.parse("mailto:maanindersinghsidhu@gmail.com")
             putExtra(
                 Intent.EXTRA_SUBJECT,
                 context.getString(R.string.settings_feedback_subject_format, BuildConfig.VERSION_NAME),
