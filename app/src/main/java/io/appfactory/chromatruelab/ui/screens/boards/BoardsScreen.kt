@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -128,7 +129,7 @@ private fun BoardsListContent(
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 label = { Text(stringResource(R.string.boards_search_label)) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("boards_search_input"),
             )
         }
         item {
@@ -307,7 +308,7 @@ private fun CreateBoardCard(onCreate: (String) -> Unit) {
                     onValueChange = { newBoardName = it },
                     label = { Text(stringResource(R.string.boards_create_name_label)) },
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("boards_create_name_input"),
                 )
                 Button(
                     onClick = {

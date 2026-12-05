@@ -50,10 +50,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -160,12 +162,16 @@ private fun ActiveSpecimenHeroCard(state: InspectorUiState) {
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(s.plainEnglishName, style = MaterialTheme.typography.headlineSmall)
-                    Text(s.hex, style = ChromaTabularHeroStyle, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        s.hex,
+                        style = ChromaTabularHeroStyle.copy(textDirection = TextDirection.Ltr),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                     Text(
                         text =
                         "HSL(${s.hsl.h}°, ${s.hsl.s}%, ${s.hsl.l}%) · " +
                             "CMYK(${s.cmyk.c}, ${s.cmyk.m}, ${s.cmyk.y}, ${s.cmyk.k})",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -202,7 +208,7 @@ private fun ActiveSpecimenHeroCard(state: InspectorUiState) {
                 text =
                 "L*a*b*(${"%.1f".format(s.lab.l)}, ${"%.1f".format(s.lab.a)}, ${"%.1f".format(s.lab.b)}) · " +
                     "OKLCH(${"%.2f".format(s.oklch.l)}, ${"%.3f".format(s.oklch.c)}, ${"%.0f".format(s.oklch.h)}°)",
-                style = ChromaTabularMetricStyle,
+                style = ChromaTabularMetricStyle.copy(textDirection = TextDirection.Ltr),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -366,7 +372,7 @@ private fun MultiLightProBody(
             onValueChange = { pairTitle = it },
             label = { Text(stringResource(R.string.inspector_sample_name_label)) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("inspector_sample_name_input"),
         )
         Button(
             onClick = {

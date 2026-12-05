@@ -64,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.chromatruelab.R
@@ -493,7 +494,7 @@ private fun SpecimenMetricsBlock(sample: SampledColorInfo) {
         }
         Text(
             text = "${sample.hex}  RGB(${sample.red},${sample.green},${sample.blue})",
-            style = ChromaTabularMetricStyle,
+            style = ChromaTabularMetricStyle.copy(textDirection = TextDirection.Ltr),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.align(Alignment.CenterVertically),
         )
@@ -504,7 +505,7 @@ private fun SpecimenMetricsBlock(sample: SampledColorInfo) {
         "OKLCH(${"%.2f".format(sample.oklch.l)}, ${"%.2f".format(sample.oklch.c)}, ${"%.0f".format(sample.oklch.h)}°)"
     Text(
         text = "$labText · $oklchText",
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

@@ -11,6 +11,47 @@ if [ -z "$APK" ]; then
   echo "No fossDebug APK found!"
   exit 1
 fi
+
+dismiss_system_dialogs() {
+  for _try in 1 2 3 4; do
+    adb shell uiautomator dump /sdcard/sys_uidump.xml >/dev/null 2>&1 || true
+    CLOSE_XY="$(adb shell cat /sdcard/sys_uidump.xml 2>/dev/null | python3 -c '
+import sys, re, xml.etree.ElementTree as ET
+raw = sys.stdin.read()
+start = raw.find("<hierarchy")
+if start < 0:
+    sys.exit(0)
+try:
+    root = ET.fromstring(raw[start:])
+    for node in root.iter("node"):
+        rid = node.attrib.get("resource-id", "")
+        txt = node.attrib.get("text", "")
+        if rid in ("android:id/aerr_close", "android:id/aerr_wait") or txt in ("Close app", "Wait"):
+            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
+            if m:
+                x = (int(m.group(1)) + int(m.group(3))) // 2
+                y = (int(m.group(2)) + int(m.group(4))) // 2
+                print(f"{x} {y}")
+                break
+except Exception:
+    pass
+' || true)"
+    if [ -z "$CLOSE_XY" ]; then
+      break
+    fi
+    read -r CX CY <<< "$CLOSE_XY"
+    echo "Dismissing system ANR dialog at ($CX, $CY)..."
+    adb shell input tap "$CX" "$CY" || true
+    sleep 1
+  done
+}
+
+# Suppress emulator launcher ANR modals and dismiss any active system ANR dialog
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+sleep 2
+dismiss_system_dialogs
+
 echo "Installing $APK (expected package: $APP_ID)..."
 adb install -r "$APK"
 adb shell pm list packages "$APP_ID" | grep -q "$APP_ID"
@@ -44,6 +85,7 @@ if adb logcat -d | grep -q "FATAL EXCEPTION"; then
 fi
 
 echo "=== Starting 13-language emulator screenshot sweep ==="
+dismiss_system_dialogs
 adb shell pm clear "$APP_ID" >/dev/null 2>&1 || true
 
 I18N_FAIL=0
@@ -94,6 +136,7 @@ except Exception:
     adb exec-out screencap -p > "maestro-artifacts/i18n/${LOCALE}_02_settings.png"
   else
     echo "WARNING: Could not locate nav_tab_settings for $LOCALE"
+    I18N_FAIL=1
   fi
 
   if adb logcat -d | grep -q "FATAL EXCEPTION"; then
@@ -106,16 +149,16 @@ done
 adb shell cmd locale set-app-locales "$APP_ID" --locales "en" >/dev/null 2>&1 || true
 
 echo "=== Generating contact sheets with Pillow ==="
+if ! python3 -c "import PIL" >/dev/null 2>&1; then
+  sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil \
+    || python3 -m pip install --quiet --break-system-packages pillow
+fi
+
 python3 - << 'PYEOF'
-import os, glob, math, subprocess, sys
+import os, glob, math
+from PIL import Image, ImageDraw
 
-try:
-    from PIL import Image, ImageDraw
-except ImportError:
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "pillow"])
-    from PIL import Image, ImageDraw
-
-def make_contact_sheet(pattern, out_path, cols=5, thumb_w=270, thumb_h=600, label_h=28):
+def make_contact_sheet(pattern, out_path, cols=6, thumb_w=270, thumb_h=600, label_h=28):
     files = sorted(glob.glob(pattern))
     if not files:
         print(f"No files matched {pattern}")

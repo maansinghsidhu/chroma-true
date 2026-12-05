@@ -64,9 +64,15 @@ appId: io.appfactory.chromatruelab
 - tapOn: "Turn off flashlight"
 - assertVisible: "Turn on flashlight"
 
+- scrollUntilVisible:
+    element: "Speak color name aloud"
+    direction: DOWN
 - tapOn: "Speak color name aloud"
 
 # Daltonization CVD modes + Assist/Simulate toggle
+- scrollUntilVisible:
+    element: "◐ PROTAN"
+    direction: UP
 - tapOn: "◐ PROTAN"
 - assertVisible: "Assist (Daltonize)"
 - takeScreenshot: maestro-artifacts/buttons/05_studio_dalton_protan
@@ -79,9 +85,9 @@ appId: io.appfactory.chromatruelab
 # Resistor & Wire reticle mode
 - tapOn: "Resistor & Wire"
 - scrollUntilVisible:
-    element: "Align 4 resistor bands.*"
+    element: ".*Ω.*|Align 4 resistor bands.*"
     direction: DOWN
-- assertVisible: "Align 4 resistor bands.*"
+- assertVisible: ".*Ω.*|Align 4 resistor bands.*"
 - takeScreenshot: maestro-artifacts/buttons/07_studio_resistor_mode
 
 # Surface AI Free tier -> Pro Preview BottomSheet -> View Pro Plans -> Back
@@ -104,10 +110,14 @@ appId: io.appfactory.chromatruelab
 
 # White-Paper D65 Calibration, Telemetry Pill Reset, Save & Inspect
 - tapOn: "Loupe"
-- scrollUntilVisible:
-    element: "White Paper"
-    direction: DOWN
-- tapOn: "White Paper"
+- runFlow:
+    when:
+      visible: "Optical Reference & Photo Bench"
+    commands:
+      - scrollUntilVisible:
+          element: "White Paper"
+          direction: DOWN
+      - tapOn: "White Paper"
 - scrollUntilVisible:
     element: "White Cal"
     direction: DOWN

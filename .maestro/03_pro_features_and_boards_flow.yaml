@@ -3,6 +3,8 @@ appId: io.appfactory.chromatruelab
 # Flow 3: Pro Surface AI, Inspector Filters & Multi-Light Cards, Boards CRUD, Pinning, Search & Export
 - launchApp:
     clearState: true
+    permissions:
+      android.permission.CAMERA: deny
 
 # Enable Pro Studio Preview first
 - tapOn:
@@ -96,7 +98,8 @@ appId: io.appfactory.chromatruelab
 - scrollUntilVisible:
     element: "Save Multi-Light Card"
     direction: DOWN
-- tapOn: "Sample name (e.g., Living Room Wall)"
+- tapOn:
+    id: "inspector_sample_name_input"
 - inputText: "Kitchen Wall"
 - hideKeyboard
 - tapOn: "Save Multi-Light Card"
@@ -126,9 +129,11 @@ appId: io.appfactory.chromatruelab
 - takeScreenshot: maestro-artifacts/buttons/28_boards_saved_swatches
 
 - scrollUntilVisible:
-    element: "Board name (e.g., Kitchen Trim)"
+    element:
+      id: "boards_create_name_input"
     direction: UP
-- tapOn: "Board name (e.g., Kitchen Trim)"
+- tapOn:
+    id: "boards_create_name_input"
 - inputText: "Kitchen Trim"
 - hideKeyboard
 - tapOn: "Create"
@@ -152,9 +157,11 @@ appId: io.appfactory.chromatruelab
     timeout: 6000
 
 - scrollUntilVisible:
-    element: "Search swatches by HEX, name, or RAL"
+    element:
+      id: "boards_search_input"
     direction: UP
-- tapOn: "Search swatches by HEX, name, or RAL"
+- tapOn:
+    id: "boards_search_input"
 - inputText: "#424632"
 - hideKeyboard
 - scrollUntilVisible:
@@ -163,9 +170,11 @@ appId: io.appfactory.chromatruelab
 - assertVisible: "Saved Swatches \\(1\\)"
 - takeScreenshot: maestro-artifacts/buttons/30_boards_search_filtered
 - scrollUntilVisible:
-    element: "#424632"
+    element:
+      id: "boards_search_input"
     direction: UP
-- tapOn: "#424632"
+- tapOn:
+    id: "boards_search_input"
 - eraseText: 10
 - hideKeyboard
 - scrollUntilVisible:
