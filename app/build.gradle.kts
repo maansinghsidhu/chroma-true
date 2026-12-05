@@ -68,6 +68,7 @@ android {
         }
         create("play") {
             dimension = "distribution"
+            applicationId = "com.chromatrue"
             val googleWebClientId = (project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?) ?: ""
             buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
             buildConfigField(

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_loupe"
+        android:shortcutId="live_loupe"
+        android:shortcutLongLabel="@string/shortcut_loupe_long"
+        android:shortcutShortLabel="@string/shortcut_loupe_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="io.appfactory.chromatruelab.MainActivity"
+            android:targetPackage="com.chromatrue">
+            <extra
+                android:name="extra_launch_mode"
+                android:value="loupe" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_eye"
+        android:shortcutId="color_blind_eye"
+        android:shortcutLongLabel="@string/shortcut_eye_long"
+        android:shortcutShortLabel="@string/shortcut_eye_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="io.appfactory.chromatruelab.MainActivity"
+            android:targetPackage="com.chromatrue">
+            <extra
+                android:name="extra_launch_mode"
+                android:value="color_blind_eye" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_resistor"
+        android:shortcutId="resistor_reticle"
+        android:shortcutLongLabel="@string/shortcut_resistor_long"
+        android:shortcutShortLabel="@string/shortcut_resistor_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="io.appfactory.chromatruelab.MainActivity"
+            android:targetPackage="com.chromatrue">
+            <extra
+                android:name="extra_launch_mode"
+                android:value="resistor" />
+        </intent>
+    </shortcut>
+</shortcuts>
