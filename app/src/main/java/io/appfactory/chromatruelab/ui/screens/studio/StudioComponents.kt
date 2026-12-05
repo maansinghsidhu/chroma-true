@@ -283,6 +283,7 @@ private fun ApertureCycleButton(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReticleAndVisionControls(
     state: StudioUiState,
@@ -293,10 +294,10 @@ fun ReticleAndVisionControls(
 ) {
     val haptics = LocalHapticFeedback.current
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             ReticleMode.entries.forEach { mode ->
                 FilterChip(
@@ -330,6 +331,7 @@ fun ReticleAndVisionControls(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DaltonizationChipsRow(
     state: StudioUiState,
@@ -337,10 +339,10 @@ private fun DaltonizationChipsRow(
     onToggleIntent: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         DaltonizationMode.entries.forEach { mode ->
             val modeTitle = stringResource(mode.titleRes)

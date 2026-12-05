@@ -217,6 +217,7 @@ private fun ActiveSpecimenHeroCard(state: InspectorUiState) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CatalogMatchesSection(
     state: InspectorUiState,
@@ -230,9 +231,10 @@ private fun CatalogMatchesSection(
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.inspector_matches_title), style = MaterialTheme.typography.titleMedium)
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 FilterChip(
                     selected = state.sourceFilter == null,
@@ -532,9 +534,13 @@ private fun PaletteHarmoniesSection(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(stringResource(R.string.inspector_palette_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.inspector_palette_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
                 ProInstrumentBadge(isProActive = state.tier == AppTier.PRO)
             }
             if (state.tier == AppTier.FREE) {

@@ -76,7 +76,7 @@ appId: io.appfactory.chromatruelab
 - tapOn: "◐ PROTAN"
 - scrollUntilVisible:
     element: "Assist (Daltonize)"
-    direction: RIGHT
+    direction: DOWN
 - assertVisible: "Assist (Daltonize)"
 - takeScreenshot: maestro-artifacts/buttons/05_studio_dalton_protan
 - tapOn: "Assist (Daltonize)"
@@ -84,7 +84,7 @@ appId: io.appfactory.chromatruelab
 - takeScreenshot: maestro-artifacts/buttons/06_studio_dalton_simulate
 - scrollUntilVisible:
     element: "○ OFF"
-    direction: LEFT
+    direction: UP
 - tapOn: "○ OFF"
 - assertNotVisible: "Simulate CVD"
 
