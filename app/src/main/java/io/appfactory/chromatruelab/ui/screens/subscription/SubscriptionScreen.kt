@@ -273,37 +273,40 @@ private fun FeatureComparisonMatrix() {
                 )
             }
             HorizontalDivider()
-            rows.forEach { item ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = item.label,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = if (item.freeIncluded) "●" else "—",
-                        style = ChromaTabularMetricStyle,
-                        color =
-                        if (item.freeIncluded) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.width(54.dp),
-                    )
-                    Text(
-                        text = "◆",
-                        style = ChromaTabularMetricStyle,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
+            rows.forEach { item -> FeatureComparisonRow(item) }
         }
+    }
+}
+
+@Composable
+private fun FeatureComparisonRow(item: FeatureComparisonItem) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = item.label,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = if (item.freeIncluded) "●" else "—",
+            style = ChromaTabularMetricStyle,
+            color =
+            if (item.freeIncluded) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.width(54.dp),
+        )
+        Text(
+            text = "◆",
+            style = ChromaTabularMetricStyle,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

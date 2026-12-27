@@ -341,10 +341,20 @@ class VisionAndExportUnitTest {
         val prevLocale = Locale.getDefault()
         try {
             Locale.setDefault(Locale.FRANCE)
-            val svg = ExportStudioEngine.toSvgBoard(
-                boardTitle = "Atelier",
-                swatches = listOf(sampleSwatch("Sample", 0xFF336699.toInt())),
-            )
+            val svg =
+                ExportStudioEngine.toSvgBoard(
+                    boardTitle = "Atelier",
+                    swatches =
+                    listOf(
+                        ExportSwatchItem(
+                            name = "Sample",
+                            hex = "#336699",
+                            argb = 0xFF336699.toInt(),
+                            ralCode = "RAL 5000",
+                            lab = LabColor(42.0, -5.0, -28.0),
+                        ),
+                    ),
+                )
             assertTrue(svg.contains("<svg "))
             assertTrue(svg.contains("0."))
 
