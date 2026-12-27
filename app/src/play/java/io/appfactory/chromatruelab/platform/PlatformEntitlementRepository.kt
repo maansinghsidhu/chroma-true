@@ -82,12 +82,13 @@ internal fun resolveBillingQueryDecision(
 class PlatformEntitlementRepository(
     private val context: Context,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    fallbackDataStore: DataStore<Preferences>? = null,
 ) : EntitlementRepository {
     private val appContext = context.applicationContext
     private val isRobolectricHost: Boolean = Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
     private val useLocalFallback = isRobolectricHost || !BuildConfig.BILLING_ENABLED
     private val fallbackDelegate: LocalPreviewEntitlementRepository? =
-        if (useLocalFallback) LocalPreviewEntitlementRepository(appContext, scope) else null
+        if (useLocalFallback) LocalPreviewEntitlementRepository(appContext, scope, fallbackDataStore) else null
 
     private val cachedProKey = booleanPreferencesKey("play_pro_active")
     private val selectedPlanKey = stringPreferencesKey("play_selected_plan")

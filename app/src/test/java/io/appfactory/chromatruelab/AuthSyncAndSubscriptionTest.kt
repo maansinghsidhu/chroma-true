@@ -21,13 +21,15 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import io.appfactory.chromatruelab.data.local.ChromaDatabase
 import io.appfactory.chromatruelab.data.local.SwatchEntity
-import io.appfactory.chromatruelab.data.preferences.ChromaUserSettings
 import io.appfactory.chromatruelab.platform.AccountState
 import io.appfactory.chromatruelab.platform.AppTier
 import io.appfactory.chromatruelab.platform.AuthProvider
@@ -41,7 +43,10 @@ import io.appfactory.chromatruelab.ui.screens.settings.SettingsViewModel
 import io.appfactory.chromatruelab.ui.screens.subscription.SubscriptionScreen
 import io.appfactory.chromatruelab.ui.screens.subscription.SubscriptionViewModel
 import io.appfactory.chromatruelab.ui.theme.ChromaTrueTheme
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -55,6 +60,7 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
@@ -67,16 +73,42 @@ class AuthSyncAndSubscriptionTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
     private lateinit var context: Context
     private var activeContainer: AppContainer? = null
+    private var dataStoreScope: CoroutineScope? = null
+    private var prefsStore: DataStore<Preferences>? = null
+    private var entitlementStore: DataStore<Preferences>? = null
 
-    private fun createContainer(): AppContainer = AppContainer(context).also { activeContainer = it }
+    private fun createContainer(): AppContainer = AppContainer(
+        context = context,
+        customPreferencesDataStore = prefsStore,
+        customEntitlementDataStore = entitlementStore,
+    ).also { activeContainer = it }
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         ChromaDatabase.closeAndReset()
-        resetSharedState(context, waitForRoomSettle = false)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { dataStoreScope = it }
+        prefsStore =
+            PreferenceDataStoreFactory.create(
+                scope = scope,
+                produceFile = { File(tempFolder.root, "chroma_preferences.preferences_pb") },
+            )
+        entitlementStore =
+            PreferenceDataStoreFactory.create(
+                scope = scope,
+                produceFile = { File(tempFolder.root, "entitlements.preferences_pb") },
+            )
+        resetSharedState(
+            context = context,
+            prefsStore = prefsStore,
+            entitlementStore = entitlementStore,
+            waitForRoomSettle = false,
+        )
     }
 
     @After
@@ -85,7 +117,16 @@ class AuthSyncAndSubscriptionTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         activeContainer?.close()
         activeContainer = null
-        resetSharedState(context, waitForRoomSettle = true)
+        resetSharedState(
+            context = context,
+            prefsStore = prefsStore,
+            entitlementStore = entitlementStore,
+            waitForRoomSettle = true,
+        )
+        dataStoreScope?.cancel()
+        dataStoreScope = null
+        prefsStore = null
+        entitlementStore = null
         ChromaDatabase.closeAndReset()
     }
 
@@ -434,23 +475,28 @@ class AuthSyncAndSubscriptionTest {
 
 private fun resetSharedState(
     context: Context,
+    prefsStore: DataStore<Preferences>?,
+    entitlementStore: DataStore<Preferences>?,
     waitForRoomSettle: Boolean,
 ) {
     runBlocking {
         withTimeout(45_000L) {
-            val container = AppContainer(context)
+            val container =
+                AppContainer(
+                    context = context,
+                    customPreferencesDataStore = prefsStore,
+                    customEntitlementDataStore = entitlementStore,
+                )
             try {
-                withContext(Dispatchers.IO) {
-                    runCatching { container.swatchDao.getAllSwatchesSync() }
-                    if (waitForRoomSettle) {
+                if (waitForRoomSettle) {
+                    withContext(Dispatchers.IO) {
                         delay(120L)
                     }
                 }
-                container.entitlementRepository.setPreviewTier(AppTier.FREE)
-                container.accountAuthRepository.signOut()
-                container.cloudSyncRepository.resetLocalSyncMetadata()
-                container.preferencesRepository.updateSettings { ChromaUserSettings() }
-                container.preferencesRepository.clearCalibration()
+                if (container.accountAuthRepository.capabilities.isSignInSupported) {
+                    container.accountAuthRepository.signOut()
+                    container.cloudSyncRepository.resetLocalSyncMetadata()
+                }
             } finally {
                 container.close()
             }

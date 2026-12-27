@@ -1,6 +1,8 @@
 package io.appfactory.chromatruelab.platform
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import io.appfactory.chromatruelab.data.local.SwatchDao
 import io.appfactory.chromatruelab.data.preferences.ChromaPreferencesRepository
 import kotlinx.coroutines.CoroutineScope
@@ -35,5 +37,6 @@ object FlavorPlatformFactory {
     fun createEntitlementRepository(
         context: Context,
         scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    ): EntitlementRepository = PlatformEntitlementRepository(context.applicationContext, scope)
+        entitlementDataStore: DataStore<Preferences>? = null,
+    ): EntitlementRepository = PlatformEntitlementRepository(context.applicationContext, scope, entitlementDataStore)
 }

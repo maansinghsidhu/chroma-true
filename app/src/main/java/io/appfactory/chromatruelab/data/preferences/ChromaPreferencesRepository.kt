@@ -44,9 +44,8 @@ data class ChromaUserSettings(
 
 class ChromaPreferencesRepository(
     context: Context,
+    private val dataStore: DataStore<Preferences> = context.applicationContext.chromaPreferencesDataStore,
 ) {
-    private val dataStore = context.applicationContext.chromaPreferencesDataStore
-
     val settingsFlow: Flow<ChromaUserSettings> =
         dataStore.data
             .catch { exception ->

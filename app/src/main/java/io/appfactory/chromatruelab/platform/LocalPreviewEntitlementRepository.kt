@@ -2,6 +2,8 @@ package io.appfactory.chromatruelab.platform
 
 import android.app.Activity
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -27,9 +29,12 @@ private val Context.entitlementDataStore by preferencesDataStore(name = "entitle
  * Lets users and QA toggle between FREE and PRO preview at runtime with zero billing dependency.
  */
 class LocalPreviewEntitlementRepository(
-    private val context: Context,
+    context: Context,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    customDataStore: DataStore<Preferences>? = null,
 ) : EntitlementRepository {
+    private val dataStore: DataStore<Preferences> =
+        customDataStore ?: context.applicationContext.entitlementDataStore
     private val tierKey = stringPreferencesKey("preview_tier")
     private val planKey = stringPreferencesKey("selected_plan")
     private val tierMutex = Mutex()
@@ -59,7 +64,7 @@ class LocalPreviewEntitlementRepository(
         tierMutex.withLock {
             hasExplicitWrite = true
             try {
-                context.entitlementDataStore.edit { prefs ->
+                dataStore.edit { prefs ->
                     prefs[tierKey] = tier.name
                 }
             } catch (e: CancellationException) {
@@ -76,7 +81,7 @@ class LocalPreviewEntitlementRepository(
     override suspend fun selectPlan(plan: BillingPlan) {
         _selectedPlan.value = plan
         runCatching {
-            context.entitlementDataStore.edit { prefs -> prefs[planKey] = plan.name }
+            dataStore.edit { prefs -> prefs[planKey] = plan.name }
         }
     }
 
@@ -94,7 +99,7 @@ class LocalPreviewEntitlementRepository(
 
     private suspend fun refreshUnlocked() {
         val prefs =
-            context.entitlementDataStore.data
+            dataStore.data
                 .catch { error ->
                     if (error is IOException) emit(emptyPreferences()) else throw error
                 }.first()

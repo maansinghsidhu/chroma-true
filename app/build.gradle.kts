@@ -1,4 +1,5 @@
 import com.diffplug.spotless.LineEnding
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import java.time.Duration
 import java.util.Properties
 
@@ -168,6 +169,13 @@ android {
                         ?.takeIf { it.isNotBlank() }
                         ?: "https://maven-central.storage-download.googleapis.com/maven2"
                 testTask.systemProperty("robolectric.dependency.repo.url", robolectricRepoUrl)
+                testTask.testLogging {
+                    events("failed")
+                    exceptionFormat = TestExceptionFormat.FULL
+                    showExceptions = true
+                    showCauses = true
+                    showStackTraces = true
+                }
             }
         }
     }

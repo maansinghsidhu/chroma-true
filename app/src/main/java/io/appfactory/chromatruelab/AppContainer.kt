@@ -1,6 +1,8 @@
 package io.appfactory.chromatruelab
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import io.appfactory.chromatruelab.data.local.BoardDao
 import io.appfactory.chromatruelab.data.local.ChromaDatabase
 import io.appfactory.chromatruelab.data.local.ComparisonDao
@@ -24,7 +26,11 @@ import kotlinx.coroutines.cancel
 /**
  * Lightweight manual dependency-injection container scoped to the application lifecycle.
  */
-class AppContainer(context: Context) {
+class AppContainer(
+    context: Context,
+    private val customPreferencesDataStore: DataStore<Preferences>? = null,
+    private val customEntitlementDataStore: DataStore<Preferences>? = null,
+) {
     val appContext: Context = context.applicationContext
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -33,10 +39,18 @@ class AppContainer(context: Context) {
     val boardDao: BoardDao by lazy { database.boardDao() }
     val comparisonDao: ComparisonDao by lazy { database.comparisonDao() }
     val preferencesRepository: ChromaPreferencesRepository by lazy {
-        ChromaPreferencesRepository(appContext)
+        if (customPreferencesDataStore != null) {
+            ChromaPreferencesRepository(appContext, customPreferencesDataStore)
+        } else {
+            ChromaPreferencesRepository(appContext)
+        }
     }
     val entitlementRepository: EntitlementRepository by lazy {
-        FlavorPlatformFactory.createEntitlementRepository(appContext, repositoryScope)
+        FlavorPlatformFactory.createEntitlementRepository(
+            appContext,
+            repositoryScope,
+            customEntitlementDataStore,
+        )
     }
     val telemetryHook: AppTelemetryHook by lazy {
         FlavorPlatformFactory.createTelemetryHook(appContext)

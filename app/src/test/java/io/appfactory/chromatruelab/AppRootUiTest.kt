@@ -15,14 +15,19 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import io.appfactory.chromatruelab.data.local.ChromaDatabase
-import io.appfactory.chromatruelab.data.preferences.ChromaUserSettings
 import io.appfactory.chromatruelab.platform.AppTier
 import io.appfactory.chromatruelab.ui.ChromaTrueApp
 import io.appfactory.chromatruelab.ui.theme.ChromaTrueTheme
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -32,10 +37,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -43,14 +50,35 @@ class AppRootUiTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private var activeContainer: AppContainer? = null
+    @get:Rule
+    val tempFolder = TemporaryFolder()
 
-    private fun createContainer(context: Context): AppContainer = AppContainer(context).also { activeContainer = it }
+    private var activeContainer: AppContainer? = null
+    private var dataStoreScope: CoroutineScope? = null
+    private var prefsStore: DataStore<Preferences>? = null
+    private var entitlementStore: DataStore<Preferences>? = null
+
+    private fun createContainer(context: Context): AppContainer = AppContainer(
+        context = context,
+        customPreferencesDataStore = prefsStore,
+        customEntitlementDataStore = entitlementStore,
+    ).also { activeContainer = it }
 
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         ChromaDatabase.closeAndReset()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { dataStoreScope = it }
+        prefsStore =
+            PreferenceDataStoreFactory.create(
+                scope = scope,
+                produceFile = { File(tempFolder.root, "chroma_preferences.preferences_pb") },
+            )
+        entitlementStore =
+            PreferenceDataStoreFactory.create(
+                scope = scope,
+                produceFile = { File(tempFolder.root, "entitlements.preferences_pb") },
+            )
         resetContainerState(context, waitForRoomSettle = false)
     }
 
@@ -62,6 +90,10 @@ class AppRootUiTest {
         activeContainer = null
         val context = ApplicationProvider.getApplicationContext<Context>()
         resetContainerState(context, waitForRoomSettle = true)
+        dataStoreScope?.cancel()
+        dataStoreScope = null
+        prefsStore = null
+        entitlementStore = null
         ChromaDatabase.closeAndReset()
     }
 
@@ -71,19 +103,22 @@ class AppRootUiTest {
     ) {
         runBlocking {
             withTimeout(45_000L) {
-                val container = AppContainer(context)
+                val container =
+                    AppContainer(
+                        context = context,
+                        customPreferencesDataStore = prefsStore,
+                        customEntitlementDataStore = entitlementStore,
+                    )
                 try {
-                    withContext(Dispatchers.IO) {
-                        runCatching { container.swatchDao.getAllSwatchesSync() }
-                        if (waitForRoomSettle) {
+                    if (waitForRoomSettle) {
+                        withContext(Dispatchers.IO) {
                             // Allow cancelled Room/arch_disk_io Flow queries from destroyed Activity to settle
                             delay(120L)
                         }
                     }
-                    container.entitlementRepository.setPreviewTier(AppTier.FREE)
-                    container.accountAuthRepository.signOut()
-                    container.preferencesRepository.updateSettings { ChromaUserSettings() }
-                    container.preferencesRepository.clearCalibration()
+                    if (container.accountAuthRepository.capabilities.isSignInSupported) {
+                        container.accountAuthRepository.signOut()
+                    }
                 } finally {
                     container.close()
                 }
