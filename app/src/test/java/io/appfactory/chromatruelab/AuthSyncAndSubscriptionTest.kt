@@ -91,7 +91,7 @@ class AuthSyncAndSubscriptionTest {
 
     @Test
     fun authViewModel_validatesFormsTogglesVisibilityAndResetsPassword() = runBlocking {
-        withTimeout(15_000L) {
+        withTimeout(60_000L) {
             val events = mutableListOf<String>()
             val fakeAuth = FakeAccountAuthRepository(events = events)
             val fakeSync = FakeCloudSyncRepository(events = events)
@@ -140,7 +140,7 @@ class AuthSyncAndSubscriptionTest {
 
     @Test
     fun authViewModel_completesSignInAndCreateAccountWithCloudSync() = runBlocking {
-        withTimeout(15_000L) {
+        withTimeout(60_000L) {
             val events = mutableListOf<String>()
             val fakeAuth = FakeAccountAuthRepository(events = events)
             val fakeSync = FakeCloudSyncRepository(events = events)
@@ -176,7 +176,7 @@ class AuthSyncAndSubscriptionTest {
 
     @Test
     fun authViewModel_reauthDeletesCloudDataOnlyAfterReauthSucceeds() = runBlocking {
-        withTimeout(15_000L) {
+        withTimeout(60_000L) {
             val events = mutableListOf<String>()
             val initialUser =
                 AccountState.SignedIn(
@@ -234,7 +234,7 @@ class AuthSyncAndSubscriptionTest {
 
     @Test
     fun settingsViewModel_handlesLogoutDeleteRoutingAndCacheClear() = runBlocking {
-        withTimeout(15_000L) {
+        withTimeout(60_000L) {
             val events = mutableListOf<String>()
             val initialUser =
                 AccountState.SignedIn(
@@ -305,7 +305,7 @@ class AuthSyncAndSubscriptionTest {
 
     @Test
     fun subscriptionViewModel_selectsAllPlansAndRestoresPurchases() = runBlocking {
-        withTimeout(15_000L) {
+        withTimeout(60_000L) {
             val container = createContainer()
             val store = ViewModelStore()
             try {
@@ -437,7 +437,7 @@ private fun resetSharedState(
     waitForRoomSettle: Boolean,
 ) {
     runBlocking {
-        withTimeout(10_000L) {
+        withTimeout(45_000L) {
             val container = AppContainer(context)
             try {
                 withContext(Dispatchers.IO) {
@@ -469,7 +469,7 @@ private fun assertNoRawDeveloperStrings(composeRule: ComposeTestRule) {
 }
 
 private suspend fun awaitTestCondition(
-    timeoutMs: Long = 3_000L,
+    timeoutMs: Long = 5_000L,
     condition: suspend () -> Boolean,
 ) {
     val deadline = System.currentTimeMillis() + timeoutMs

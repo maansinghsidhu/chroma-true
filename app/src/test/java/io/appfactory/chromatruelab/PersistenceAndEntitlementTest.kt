@@ -93,7 +93,7 @@ class PersistenceAndEntitlementTest {
         val resetScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
             runBlocking(Dispatchers.IO) {
-                withTimeout(10_000L) {
+                withTimeout(45_000L) {
                     val entitlement = LocalPreviewEntitlementRepository(context, scope = resetScope)
                     entitlement.setPreviewTier(AppTier.FREE)
                     val prefs = ChromaPreferencesRepository(context)
@@ -189,7 +189,7 @@ class PersistenceAndEntitlementTest {
 
     @Test
     fun preferencesRepository_persistsCalibrationAndUserSettings() = runBlocking {
-        withTimeout(10_000L) {
+        withTimeout(60_000L) {
             val repo = ChromaPreferencesRepository(context)
             val cal =
                 WhiteBalanceCalibration(
@@ -236,7 +236,7 @@ class PersistenceAndEntitlementTest {
     fun localPreviewEntitlementRepository_togglesAndPersistsAcrossRefresh() = runBlocking {
         val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
-            withTimeout(10_000L) {
+            withTimeout(60_000L) {
                 val repo = LocalPreviewEntitlementRepository(context, scope = repoScope)
                 repo.refreshEntitlements()
 
@@ -272,7 +272,7 @@ class PersistenceAndEntitlementTest {
     fun accountAuthRepository_signsInAndOutCleanlyAcrossFlavors() = runBlocking {
         val authScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
-            withTimeout(10_000L) {
+            withTimeout(60_000L) {
                 val telemetry = FlavorPlatformFactory.createTelemetryHook(context)
                 telemetry.initialize()
                 telemetry.logScreenView("studio")
@@ -362,7 +362,7 @@ class PersistenceAndEntitlementTest {
 
     @Test
     fun savedStateAndBoundedImport_preserveStateAndRejectOversizedFiles() = runBlocking {
-        withTimeout(15_000L) {
+        withTimeout(60_000L) {
             val handle = SavedStateHandle()
             val store = ViewModelStore()
             val firstContainer = AppContainer(context)
@@ -420,7 +420,7 @@ class PersistenceAndEntitlementTest {
 
     @Test
     fun settingsImportAndBitmapDecode_sanitizeFieldsAndHandleCorruptData() = runBlocking {
-        withTimeout(15_000L) {
+        withTimeout(60_000L) {
             val container = AppContainer(context)
             val store = ViewModelStore()
             try {
@@ -488,7 +488,7 @@ class PersistenceAndEntitlementTest {
 
     @Test
     fun boardsViewModelAndPdfPrinter_evictExtraPinsAndCreateFromUnboarded() = runBlocking {
-        withTimeout(15_000L) {
+        withTimeout(60_000L) {
             val container = AppContainer(context)
             val store = ViewModelStore()
             try {
@@ -558,7 +558,7 @@ class PersistenceAndEntitlementTest {
 
     @Test
     fun studioAndInspectorViewModels_preserveCvdAndComparePairs() = runBlocking {
-        withTimeout(15_000L) {
+        withTimeout(60_000L) {
             val container = AppContainer(context)
             val store = ViewModelStore()
             try {

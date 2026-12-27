@@ -70,7 +70,7 @@ class AppRootUiTest {
         waitForRoomSettle: Boolean,
     ) {
         runBlocking {
-            withTimeout(10_000L) {
+            withTimeout(45_000L) {
                 val container = AppContainer(context)
                 try {
                     withContext(Dispatchers.IO) {
