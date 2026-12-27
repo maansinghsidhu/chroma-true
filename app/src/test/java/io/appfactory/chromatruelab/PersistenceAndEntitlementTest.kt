@@ -100,7 +100,7 @@ class PersistenceAndEntitlementTest {
                     prefs.updateSettings { ChromaUserSettings() }
                     prefs.clearCalibration()
                     val telemetry = FlavorPlatformFactory.createTelemetryHook(context)
-                    FlavorPlatformFactory.createAuthRepository(context, telemetry).signOut()
+                    FlavorPlatformFactory.createAuthRepository(context, telemetry, resetScope).signOut()
                 }
             }
         } finally {
@@ -188,124 +188,140 @@ class PersistenceAndEntitlementTest {
     }
 
     @Test
-    fun preferencesRepository_persistsCalibrationAndUserSettings() = runTest {
-        val repo = ChromaPreferencesRepository(context)
-        val cal =
-            WhiteBalanceCalibration(
-                isCalibrated = true,
-                gainR = 0.62,
-                gainG = 1.01,
-                gainB = 1.95,
-                estimatedCctKelvin = 2950,
-                referenceHex = "#FFC68A",
-                calibratedAtEpochMs = 99_000L,
-            )
-        repo.saveCalibration(cal)
-        val afterSave = repo.getSettingsSync()
-        assertTrue(afterSave.calibration.isCalibrated)
-        assertEquals(2950, afterSave.calibration.estimatedCctKelvin)
-        assertEquals("#FFC68A", afterSave.calibration.referenceHex)
+    fun preferencesRepository_persistsCalibrationAndUserSettings() = runBlocking {
+        withTimeout(10_000L) {
+            val repo = ChromaPreferencesRepository(context)
+            val cal =
+                WhiteBalanceCalibration(
+                    isCalibrated = true,
+                    gainR = 0.62,
+                    gainG = 1.01,
+                    gainB = 1.95,
+                    estimatedCctKelvin = 2950,
+                    referenceHex = "#FFC68A",
+                    calibratedAtEpochMs = 99_000L,
+                )
+            repo.saveCalibration(cal)
+            val afterSave = repo.getSettingsSync()
+            assertTrue(afterSave.calibration.isCalibrated)
+            assertEquals(2950, afterSave.calibration.estimatedCctKelvin)
+            assertEquals("#FFC68A", afterSave.calibration.referenceHex)
 
-        repo.updateSettings { current ->
-            current.copy(
-                themeMode = AppThemeMode.DARK,
-                aperture = ApertureSize.PX_64,
-                ttsAutoSpeak = true,
-                dynamicColorEnabled = true,
-                hapticsEnabled = false,
-            )
+            repo.updateSettings { current ->
+                current.copy(
+                    themeMode = AppThemeMode.DARK,
+                    aperture = ApertureSize.PX_64,
+                    ttsAutoSpeak = true,
+                    dynamicColorEnabled = true,
+                    hapticsEnabled = false,
+                )
+            }
+            val afterUpdate = repo.getSettingsSync()
+            assertEquals(AppThemeMode.DARK, afterUpdate.themeMode)
+            assertEquals(ApertureSize.PX_64, afterUpdate.aperture)
+            assertTrue(afterUpdate.ttsAutoSpeak)
+            assertTrue(afterUpdate.dynamicColorEnabled)
+            assertFalse(afterUpdate.hapticsEnabled)
+
+            repo.clearCalibration()
+            val afterClear = ChromaPreferencesRepository(context).getSettingsSync()
+            assertFalse(afterClear.calibration.isCalibrated)
+            assertEquals(6500, afterClear.calibration.estimatedCctKelvin)
+            assertEquals(AppThemeMode.DARK, afterClear.themeMode)
+            assertFalse(afterClear.hapticsEnabled)
         }
-        val afterUpdate = repo.getSettingsSync()
-        assertEquals(AppThemeMode.DARK, afterUpdate.themeMode)
-        assertEquals(ApertureSize.PX_64, afterUpdate.aperture)
-        assertTrue(afterUpdate.ttsAutoSpeak)
-        assertTrue(afterUpdate.dynamicColorEnabled)
-        assertFalse(afterUpdate.hapticsEnabled)
-
-        repo.clearCalibration()
-        val afterClear = ChromaPreferencesRepository(context).getSettingsSync()
-        assertFalse(afterClear.calibration.isCalibrated)
-        assertEquals(6500, afterClear.calibration.estimatedCctKelvin)
-        assertEquals(AppThemeMode.DARK, afterClear.themeMode)
-        assertFalse(afterClear.hapticsEnabled)
     }
 
     @Test
-    fun localPreviewEntitlementRepository_togglesAndPersistsAcrossRefresh() = runTest {
-        val repo = LocalPreviewEntitlementRepository(context, scope = backgroundScope)
-        repo.refreshEntitlements()
+    fun localPreviewEntitlementRepository_togglesAndPersistsAcrossRefresh() = runBlocking {
+        val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            withTimeout(10_000L) {
+                val repo = LocalPreviewEntitlementRepository(context, scope = repoScope)
+                repo.refreshEntitlements()
 
-        assertEquals(AppTier.FREE, repo.tier.value)
-        assertEquals(EntitlementSource.DEFAULT_FREE, repo.source.value)
+                assertEquals(AppTier.FREE, repo.tier.value)
+                assertEquals(EntitlementSource.DEFAULT_FREE, repo.source.value)
 
-        repo.setPreviewTier(AppTier.PRO)
-        assertEquals(AppTier.PRO, repo.tier.value)
-        assertEquals(EntitlementSource.LOCAL_PREVIEW_UNLOCK, repo.source.value)
+                repo.setPreviewTier(AppTier.PRO)
+                assertEquals(AppTier.PRO, repo.tier.value)
+                assertEquals(EntitlementSource.LOCAL_PREVIEW_UNLOCK, repo.source.value)
 
-        val freshRepo = LocalPreviewEntitlementRepository(context, scope = backgroundScope)
-        freshRepo.refreshEntitlements()
-        assertEquals(AppTier.PRO, freshRepo.tier.value)
-        assertEquals(EntitlementSource.LOCAL_PREVIEW_UNLOCK, freshRepo.source.value)
-        val restoredPro = freshRepo.restorePurchases()
-        assertTrue(restoredPro.isSuccess)
-        assertEquals(AppTier.PRO, restoredPro.getOrNull())
+                val freshRepo = LocalPreviewEntitlementRepository(context, scope = repoScope)
+                freshRepo.refreshEntitlements()
+                assertEquals(AppTier.PRO, freshRepo.tier.value)
+                assertEquals(EntitlementSource.LOCAL_PREVIEW_UNLOCK, freshRepo.source.value)
+                val restoredPro = freshRepo.restorePurchases()
+                assertTrue(restoredPro.isSuccess)
+                assertEquals(AppTier.PRO, restoredPro.getOrNull())
 
-        freshRepo.setPreviewTier(AppTier.FREE)
-        freshRepo.refreshEntitlements()
-        assertEquals(AppTier.FREE, freshRepo.tier.value)
-        assertEquals(EntitlementSource.DEFAULT_FREE, freshRepo.source.value)
-        val restoredFree = freshRepo.restorePurchases()
-        assertTrue(restoredFree.isSuccess)
-        assertEquals(AppTier.FREE, restoredFree.getOrNull())
+                freshRepo.setPreviewTier(AppTier.FREE)
+                freshRepo.refreshEntitlements()
+                assertEquals(AppTier.FREE, freshRepo.tier.value)
+                assertEquals(EntitlementSource.DEFAULT_FREE, freshRepo.source.value)
+                val restoredFree = freshRepo.restorePurchases()
+                assertTrue(restoredFree.isSuccess)
+                assertEquals(AppTier.FREE, restoredFree.getOrNull())
+            }
+        } finally {
+            repoScope.cancel()
+        }
     }
 
     @Test
-    fun accountAuthRepository_signsInAndOutCleanlyAcrossFlavors() = runTest {
-        val telemetry = FlavorPlatformFactory.createTelemetryHook(context)
-        telemetry.initialize()
-        telemetry.logScreenView("studio")
-        telemetry.logColorAction("calibrate", "RAL_CLASSIC")
+    fun accountAuthRepository_signsInAndOutCleanlyAcrossFlavors() = runBlocking {
+        val authScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            withTimeout(10_000L) {
+                val telemetry = FlavorPlatformFactory.createTelemetryHook(context)
+                telemetry.initialize()
+                telemetry.logScreenView("studio")
+                telemetry.logColorAction("calibrate", "RAL_CLASSIC")
 
-        val authRepo = FlavorPlatformFactory.createAuthRepository(context, telemetry)
-        assertEquals(AccountState.SignedOut, authRepo.accountState.value)
+                val authRepo = FlavorPlatformFactory.createAuthRepository(context, telemetry, authScope)
+                assertEquals(AccountState.SignedOut, authRepo.accountState.value)
 
-        if (authRepo.capabilities.isSignInSupported) {
-            assertTrue(authRepo.capabilities.isCloudSyncSupported)
-            val result = authRepo.signInWithGoogle(context)
-            assertTrue(result.isSuccess)
-            assertTrue(authRepo.accountState.value is AccountState.SignedIn)
+                if (authRepo.capabilities.isSignInSupported) {
+                    assertTrue(authRepo.capabilities.isCloudSyncSupported)
+                    val result = authRepo.signInWithGoogle(context)
+                    assertTrue(result.isSuccess)
+                    assertTrue(authRepo.accountState.value is AccountState.SignedIn)
 
-            authRepo.signOut()
-            assertEquals(AccountState.SignedOut, authRepo.accountState.value)
+                    authRepo.signOut()
+                    assertEquals(AccountState.SignedOut, authRepo.accountState.value)
 
-            val emailSignIn = authRepo.signInWithEmail("studio@chromatruelab.app", "chroma123")
-            assertTrue(emailSignIn.isSuccess)
-            assertTrue(authRepo.accountState.value is AccountState.SignedIn)
+                    val emailSignIn = authRepo.signInWithEmail("studio@chromatruelab.app", "chroma123")
+                    assertTrue(emailSignIn.isSuccess)
+                    assertTrue(authRepo.accountState.value is AccountState.SignedIn)
 
-            var beforeDeleteUid: String? = null
-            val deleteResult =
-                authRepo.deleteAccount { uid ->
-                    beforeDeleteUid = uid
-                    Result.success(Unit)
+                    var beforeDeleteUid: String? = null
+                    val deleteResult =
+                        authRepo.deleteAccount { uid ->
+                            beforeDeleteUid = uid
+                            Result.success(Unit)
+                        }
+                    assertEquals(DeleteAccountResult.Success, deleteResult)
+                    assertNotNull(beforeDeleteUid)
+                    assertEquals(AccountState.SignedOut, authRepo.accountState.value)
+                } else {
+                    assertFalse(authRepo.capabilities.isCloudSyncSupported)
+                    assertFalse(authRepo.capabilities.isEmailAuthSupported)
+                    assertFalse(authRepo.capabilities.isLiveFirebaseConfigured)
+
+                    val googleRes = authRepo.signInWithGoogle(context)
+                    assertTrue(googleRes.isFailure)
+                    assertEquals(AccountState.SignedOut, authRepo.accountState.value)
+
+                    val emailRes = authRepo.signInWithEmail("studio@chromatruelab.app", "chroma123")
+                    assertTrue(emailRes.isFailure)
+                    assertEquals(AccountState.SignedOut, authRepo.accountState.value)
+
+                    authRepo.signOut()
+                    assertEquals(AccountState.SignedOut, authRepo.accountState.value)
                 }
-            assertEquals(DeleteAccountResult.Success, deleteResult)
-            assertNotNull(beforeDeleteUid)
-            assertEquals(AccountState.SignedOut, authRepo.accountState.value)
-        } else {
-            assertFalse(authRepo.capabilities.isCloudSyncSupported)
-            assertFalse(authRepo.capabilities.isEmailAuthSupported)
-            assertFalse(authRepo.capabilities.isLiveFirebaseConfigured)
-
-            val googleRes = authRepo.signInWithGoogle(context)
-            assertTrue(googleRes.isFailure)
-            assertEquals(AccountState.SignedOut, authRepo.accountState.value)
-
-            val emailRes = authRepo.signInWithEmail("studio@chromatruelab.app", "chroma123")
-            assertTrue(emailRes.isFailure)
-            assertEquals(AccountState.SignedOut, authRepo.accountState.value)
-
-            authRepo.signOut()
-            assertEquals(AccountState.SignedOut, authRepo.accountState.value)
+            }
+        } finally {
+            authScope.cancel()
         }
     }
 
@@ -345,222 +361,242 @@ class PersistenceAndEntitlementTest {
     }
 
     @Test
-    fun savedStateAndBoundedImport_preserveStateAndRejectOversizedFiles() = runTest {
-        val handle = SavedStateHandle()
-        val store = ViewModelStore()
-        try {
-            val firstVm =
-                ViewModelProvider(store, StudioViewModel.Factory(context, AppContainer(context)))[
-                    StudioViewModel::class.java,
-                ]
-            firstVm.setReticleMode(ReticleMode.SURFACE)
-            firstVm.sampleBenchmarkColor(0xFF1E88E5.toInt())
-        } finally {
-            store.clear()
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-        }
-        val manualStore = ViewModelStore()
-        val recreatedStore = ViewModelStore()
-        try {
-            val manualVm =
-                ViewModelProvider(
-                    manualStore,
-                    savedStateStudioFactory(context, AppContainer(context), handle),
-                )[StudioViewModel::class.java]
-            manualVm.setReticleMode(ReticleMode.SURFACE)
-            manualVm.sampleBenchmarkColor(0xFF1E88E5.toInt())
-            val recreatedVm =
-                ViewModelProvider(
-                    recreatedStore,
-                    savedStateStudioFactory(context, AppContainer(context), handle),
-                )[StudioViewModel::class.java]
-            assertEquals(ReticleMode.SURFACE, recreatedVm.uiState.value.reticleMode)
-            assertEquals("#1E88E5", recreatedVm.uiState.value.sampledColor.hex)
-        } finally {
-            recreatedStore.clear()
-            manualStore.clear()
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-        }
+    fun savedStateAndBoundedImport_preserveStateAndRejectOversizedFiles() = runBlocking {
+        withTimeout(15_000L) {
+            val handle = SavedStateHandle()
+            val store = ViewModelStore()
+            val firstContainer = AppContainer(context)
+            try {
+                val firstVm =
+                    ViewModelProvider(store, StudioViewModel.Factory(context, firstContainer))[
+                        StudioViewModel::class.java,
+                    ]
+                firstVm.setReticleMode(ReticleMode.SURFACE)
+                firstVm.sampleBenchmarkColor(0xFF1E88E5.toInt())
+            } finally {
+                store.clear()
+                firstContainer.close()
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+            }
+            val manualStore = ViewModelStore()
+            val recreatedStore = ViewModelStore()
+            val manualContainer = AppContainer(context)
+            val recreatedContainer = AppContainer(context)
+            try {
+                val manualVm =
+                    ViewModelProvider(
+                        manualStore,
+                        savedStateStudioFactory(context, manualContainer, handle),
+                    )[StudioViewModel::class.java]
+                manualVm.setReticleMode(ReticleMode.SURFACE)
+                manualVm.sampleBenchmarkColor(0xFF1E88E5.toInt())
+                val recreatedVm =
+                    ViewModelProvider(
+                        recreatedStore,
+                        savedStateStudioFactory(context, recreatedContainer, handle),
+                    )[StudioViewModel::class.java]
+                assertEquals(ReticleMode.SURFACE, recreatedVm.uiState.value.reticleMode)
+                assertEquals("#1E88E5", recreatedVm.uiState.value.sampledColor.hex)
+            } finally {
+                recreatedStore.clear()
+                manualStore.clear()
+                recreatedContainer.close()
+                manualContainer.close()
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+            }
 
-        val tinyFile = File(context.cacheDir, "tiny.json").apply { writeText("""{"swatches":[]}""") }
-        val tinyRead = ChromaShareFileHelper.readBoundedUtf8Text(context, Uri.fromFile(tinyFile), maxBytes = 64)
-        assertTrue(tinyRead.isSuccess)
+            val tinyFile = File(context.cacheDir, "tiny.json").apply { writeText("""{"swatches":[]}""") }
+            val tinyRead = ChromaShareFileHelper.readBoundedUtf8Text(context, Uri.fromFile(tinyFile), maxBytes = 64)
+            assertTrue(tinyRead.isSuccess)
 
-        val hugeFile = File(context.cacheDir, "huge.json").apply { writeBytes(ByteArray(128) { 'a'.code.toByte() }) }
-        val hugeRead = ChromaShareFileHelper.readBoundedUtf8Text(context, Uri.fromFile(hugeFile), maxBytes = 32)
-        assertTrue(hugeRead.isFailure)
+            val hugeFile =
+                File(context.cacheDir, "huge.json").apply {
+                    writeBytes(ByteArray(128) { 'a'.code.toByte() })
+                }
+            val hugeRead = ChromaShareFileHelper.readBoundedUtf8Text(context, Uri.fromFile(hugeFile), maxBytes = 32)
+            assertTrue(hugeRead.isFailure)
+        }
     }
 
     @Test
     fun settingsImportAndBitmapDecode_sanitizeFieldsAndHandleCorruptData() = runBlocking {
-        val container = AppContainer(context)
-        val store = ViewModelStore()
-        try {
-            val settingsVm =
-                ViewModelProvider(store, SettingsViewModel.Factory(context, container))[
-                    SettingsViewModel::class.java,
-                ]
-            val overlongCode = "RAL-".repeat(20)
-            val overlongName = "Long Paint Name ".repeat(10)
-            val json =
-                ExportStudioEngine.toBackupJson(
-                    swatches =
-                    listOf(
-                        ExportSwatchItem(
-                            name = "Trim Sage",
-                            hex = "#6E8A72",
-                            argb = 0,
-                            ralCode = overlongCode,
-                            ralName = overlongName,
-                            deltaE = 1.1,
-                            lab = LabColor(54.0, -10.0, 9.0),
+        withTimeout(15_000L) {
+            val container = AppContainer(context)
+            val store = ViewModelStore()
+            try {
+                val settingsVm =
+                    ViewModelProvider(store, SettingsViewModel.Factory(context, container))[
+                        SettingsViewModel::class.java,
+                    ]
+                val overlongCode = "RAL-".repeat(20)
+                val overlongName = "Long Paint Name ".repeat(10)
+                val json =
+                    ExportStudioEngine.toBackupJson(
+                        swatches =
+                        listOf(
+                            ExportSwatchItem(
+                                name = "Trim Sage",
+                                hex = "#6E8A72",
+                                argb = 0,
+                                ralCode = overlongCode,
+                                ralName = overlongName,
+                                deltaE = 1.1,
+                                lab = LabColor(54.0, -10.0, 9.0),
+                            ),
                         ),
-                    ),
-                    boardName = "Import Test",
-                )
-            val validJsonFile = File(context.cacheDir, "backup_valid.json").apply { writeText(json) }
-            settingsVm.importJsonBackup(Uri.fromFile(validJsonFile))
+                        boardName = "Import Test",
+                    )
+                val validJsonFile = File(context.cacheDir, "backup_valid.json").apply { writeText(json) }
+                settingsVm.importJsonBackup(Uri.fromFile(validJsonFile))
 
-            awaitMainAndIoCondition { container.swatchDao.getAllSwatchesSync().isNotEmpty() }
-            val imported = container.swatchDao.getAllSwatchesSync()
-            assertEquals(1, imported.size)
-            assertTrue(imported.first().ralCode.length <= 32)
-            assertTrue(imported.first().ralName.length <= 64)
-            assertTrue((imported.first().calibratedArgb ushr 24) == 0xFF)
-        } finally {
-            store.clear()
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-        }
-
-        val pngFile = File(context.cacheDir, "sample.png")
-        val srcBitmap =
-            Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888).apply {
-                eraseColor(0xFF4B573E.toInt())
+                awaitMainAndIoCondition { container.swatchDao.getAllSwatchesSync().isNotEmpty() }
+                val imported = container.swatchDao.getAllSwatchesSync()
+                assertEquals(1, imported.size)
+                assertTrue(imported.first().ralCode.length <= 32)
+                assertTrue(imported.first().ralName.length <= 64)
+                assertTrue((imported.first().calibratedArgb ushr 24) == 0xFF)
+            } finally {
+                store.clear()
+                container.close()
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
             }
-        pngFile.outputStream().use { srcBitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        srcBitmap.recycle()
 
-        val decoded = ChromaShareFileHelper.decodeOrientedBitmap(context, Uri.fromFile(pngFile))
-        assertNotNull(decoded)
-        decoded?.recycle()
+            val pngFile = File(context.cacheDir, "sample.png")
+            val srcBitmap =
+                Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888).apply {
+                    eraseColor(0xFF4B573E.toInt())
+                }
+            pngFile.outputStream().use { srcBitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            srcBitmap.recycle()
 
-        val missingImg = File(context.cacheDir, "missing.png")
-        assertNull(ChromaShareFileHelper.decodeOrientedBitmap(context, Uri.fromFile(missingImg)))
+            val decoded = ChromaShareFileHelper.decodeOrientedBitmap(context, Uri.fromFile(pngFile))
+            assertNotNull(decoded)
+            decoded?.recycle()
 
-        val corruptImg = File(context.cacheDir, "corrupt.png").apply { writeText("not-an-image") }
-        ShadowBitmapFactory.setAllowInvalidImageData(false)
-        try {
-            assertNull(ChromaShareFileHelper.decodeOrientedBitmap(context, Uri.fromFile(corruptImg)))
-        } finally {
-            ShadowBitmapFactory.reset()
+            val missingImg = File(context.cacheDir, "missing.png")
+            assertNull(ChromaShareFileHelper.decodeOrientedBitmap(context, Uri.fromFile(missingImg)))
+
+            val corruptImg = File(context.cacheDir, "corrupt.png").apply { writeText("not-an-image") }
+            ShadowBitmapFactory.setAllowInvalidImageData(false)
+            try {
+                assertNull(ChromaShareFileHelper.decodeOrientedBitmap(context, Uri.fromFile(corruptImg)))
+            } finally {
+                ShadowBitmapFactory.reset()
+            }
         }
     }
 
     @Test
     fun boardsViewModelAndPdfPrinter_evictExtraPinsAndCreateFromUnboarded() = runBlocking {
-        val container = AppContainer(context)
-        val store = ViewModelStore()
-        try {
-            val boardsVm =
-                ViewModelProvider(store, BoardsViewModel.Factory(context, container))[BoardsViewModel::class.java]
-            repeat(5) { idx ->
-                container.swatchDao.insertSwatch(
-                    SwatchEntity(
-                        label = "Pin $idx",
-                        plainName = "Olive",
-                        calibratedArgb = 0xFF4B573E.toInt(),
-                        rawArgb = 0xFF4B573E.toInt(),
-                        hex = "#4B573$idx",
-                        labL = 35.0,
-                        labA = -7.0,
-                        labB = 11.0,
-                        ralCode = "RAL 6003",
-                        ralName = "Olive",
-                        deltaE = 0.2,
-                        cctKelvin = 6500,
-                        isCalibrated = false,
-                        createdAtMs = (idx + 1) * 1_000L,
-                    ),
-                )
-            }
-            container.swatchDao.getAllSwatchesSync().forEachIndexed { idx, sw ->
-                boardsVm.toggleWidgetPin(sw)
-                val expectedPins = minOf(idx + 1, 4)
-                awaitMainAndIoCondition {
-                    val pinned = container.swatchDao.getPinnedSwatchesSync(10)
-                    pinned.any { it.id == sw.id } && pinned.size == expectedPins
+        withTimeout(15_000L) {
+            val container = AppContainer(context)
+            val store = ViewModelStore()
+            try {
+                val boardsVm =
+                    ViewModelProvider(store, BoardsViewModel.Factory(context, container))[BoardsViewModel::class.java]
+                repeat(5) { idx ->
+                    container.swatchDao.insertSwatch(
+                        SwatchEntity(
+                            label = "Pin $idx",
+                            plainName = "Olive",
+                            calibratedArgb = 0xFF4B573E.toInt(),
+                            rawArgb = 0xFF4B573E.toInt(),
+                            hex = "#4B573$idx",
+                            labL = 35.0,
+                            labA = -7.0,
+                            labB = 11.0,
+                            ralCode = "RAL 6003",
+                            ralName = "Olive",
+                            deltaE = 0.2,
+                            cctKelvin = 6500,
+                            isCalibrated = false,
+                            createdAtMs = (idx + 1) * 1_000L,
+                        ),
+                    )
                 }
+                container.swatchDao.getAllSwatchesSync().forEachIndexed { idx, sw ->
+                    boardsVm.toggleWidgetPin(sw)
+                    val expectedPins = minOf(idx + 1, 4)
+                    awaitMainAndIoCondition {
+                        val pinned = container.swatchDao.getPinnedSwatchesSync(10)
+                        pinned.any { it.id == sw.id } && pinned.size == expectedPins
+                    }
+                }
+                assertEquals(4, container.swatchDao.getPinnedSwatchesSync(10).size)
+
+                boardsVm.onSearchQueryChanged("NoMatchingHexXYZ")
+                boardsVm.createBoardFromLatest("Full Search Test", "Desc")
+                awaitMainAndIoCondition { container.boardDao.observeBoards().first().isNotEmpty() }
+                val boards = container.boardDao.observeBoards().first()
+                assertEquals(1, boards.size)
+                assertTrue(boards.first().paletteHexesCsv.contains("#4B573"))
+
+                val previewBitmap = Bitmap.createBitmap(595, 842, Bitmap.Config.ARGB_8888)
+                val exportItems =
+                    listOf(
+                        ExportSwatchItem(
+                            name = "Sage",
+                            hex = "#6E8A72",
+                            argb = 0xFF6E8A72.toInt(),
+                            lab = LabColor(54.0, -10.0, 9.0),
+                        ),
+                    )
+                PdfSwatchCardPrinter.drawBoardPage(Canvas(previewBitmap), "Trim Board", exportItems)
+                previewBitmap.recycle()
+
+                container.entitlementRepository.setPreviewTier(AppTier.PRO)
+                awaitMainAndIoCondition { boardsVm.uiState.value.tier == AppTier.PRO }
+                boardsVm.exportSwatches(ExportFormat.PDF_PRINT, boards.first())
+                awaitMainAndIoCondition { boardsVm.uiState.value.statusMessage != null }
+            } finally {
+                store.clear()
+                container.close()
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
             }
-            assertEquals(4, container.swatchDao.getPinnedSwatchesSync(10).size)
-
-            boardsVm.onSearchQueryChanged("NoMatchingHexXYZ")
-            boardsVm.createBoardFromLatest("Full Search Test", "Desc")
-            awaitMainAndIoCondition { container.boardDao.observeBoards().first().isNotEmpty() }
-            val boards = container.boardDao.observeBoards().first()
-            assertEquals(1, boards.size)
-            assertTrue(boards.first().paletteHexesCsv.contains("#4B573"))
-
-            val previewBitmap = Bitmap.createBitmap(595, 842, Bitmap.Config.ARGB_8888)
-            val exportItems =
-                listOf(
-                    ExportSwatchItem(
-                        name = "Sage",
-                        hex = "#6E8A72",
-                        argb = 0xFF6E8A72.toInt(),
-                        lab = LabColor(54.0, -10.0, 9.0),
-                    ),
-                )
-            PdfSwatchCardPrinter.drawBoardPage(Canvas(previewBitmap), "Trim Board", exportItems)
-            previewBitmap.recycle()
-
-            container.entitlementRepository.setPreviewTier(AppTier.PRO)
-            awaitMainAndIoCondition { boardsVm.uiState.value.tier == AppTier.PRO }
-            boardsVm.exportSwatches(ExportFormat.PDF_PRINT, boards.first())
-            awaitMainAndIoCondition { boardsVm.uiState.value.statusMessage != null }
-        } finally {
-            store.clear()
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
         }
     }
 
     @Test
     fun studioAndInspectorViewModels_preserveCvdAndComparePairs() = runBlocking {
-        val container = AppContainer(context)
-        val store = ViewModelStore()
-        try {
-            val studioVm =
-                ViewModelProvider(store, StudioViewModel.Factory(context, container))[StudioViewModel::class.java]
-            val inspectorVm =
-                ViewModelProvider(store, InspectorViewModel.Factory(container))[InspectorViewModel::class.java]
+        withTimeout(15_000L) {
+            val container = AppContainer(context)
+            val store = ViewModelStore()
+            try {
+                val studioVm =
+                    ViewModelProvider(store, StudioViewModel.Factory(context, container))[StudioViewModel::class.java]
+                val inspectorVm =
+                    ViewModelProvider(store, InspectorViewModel.Factory(container))[InspectorViewModel::class.java]
 
-            container.preferencesRepository.updateSettings {
-                it.copy(daltonizationMode = DaltonizationMode.PROTANOPIA)
-            }
-            studioVm.applyQuickLaunchMode("color_blind_eye")
-            awaitMainAndIoCondition { container.preferencesRepository.getSettingsSync().ttsAutoSpeak }
-            assertEquals(
-                DaltonizationMode.PROTANOPIA,
-                container.preferencesRepository.getSettingsSync().daltonizationMode,
-            )
+                container.preferencesRepository.updateSettings {
+                    it.copy(daltonizationMode = DaltonizationMode.PROTANOPIA)
+                }
+                studioVm.applyQuickLaunchMode("color_blind_eye")
+                awaitMainAndIoCondition { container.preferencesRepository.getSettingsSync().ttsAutoSpeak }
+                assertEquals(
+                    DaltonizationMode.PROTANOPIA,
+                    container.preferencesRepository.getSettingsSync().daltonizationMode,
+                )
 
-            inspectorVm.setSourceFilter(ColorCatalogSource.CSS_WEB)
-            awaitMainAndIoCondition {
-                val filtered = inspectorVm.uiState.value.filteredMatches
-                filtered.isNotEmpty() && filtered.all { it.entry.source == ColorCatalogSource.CSS_WEB }
+                inspectorVm.setSourceFilter(ColorCatalogSource.CSS_WEB)
+                awaitMainAndIoCondition {
+                    val filtered = inspectorVm.uiState.value.filteredMatches
+                    filtered.isNotEmpty() && filtered.all { it.entry.source == ColorCatalogSource.CSS_WEB }
+                }
+                assertTrue(
+                    inspectorVm.uiState.value.filteredMatches.all { it.entry.source == ColorCatalogSource.CSS_WEB },
+                )
+                container.entitlementRepository.setPreviewTier(AppTier.PRO)
+                awaitMainAndIoCondition { inspectorVm.uiState.value.tier == AppTier.PRO }
+                inspectorVm.lockLight(true)
+                inspectorVm.lockLight(false)
+                inspectorVm.saveMultiLightPair("Kitchen")
+                awaitMainAndIoCondition { container.comparisonDao.observeComparisons().first().size == 1 }
+                assertEquals(1, container.comparisonDao.observeComparisons().first().size)
+            } finally {
+                store.clear()
+                container.close()
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
             }
-            assertTrue(
-                inspectorVm.uiState.value.filteredMatches.all { it.entry.source == ColorCatalogSource.CSS_WEB },
-            )
-            container.entitlementRepository.setPreviewTier(AppTier.PRO)
-            awaitMainAndIoCondition { inspectorVm.uiState.value.tier == AppTier.PRO }
-            inspectorVm.lockLight(true)
-            inspectorVm.lockLight(false)
-            inspectorVm.saveMultiLightPair("Kitchen")
-            awaitMainAndIoCondition { container.comparisonDao.observeComparisons().first().size == 1 }
-            assertEquals(1, container.comparisonDao.observeComparisons().first().size)
-        } finally {
-            store.clear()
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
         }
     }
 }

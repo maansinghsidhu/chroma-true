@@ -16,12 +16,17 @@ import io.appfactory.chromatruelab.platform.EntitlementRepository
 import io.appfactory.chromatruelab.platform.FlavorPlatformFactory
 import io.appfactory.chromatruelab.platform.InAppReviewHelper
 import io.appfactory.chromatruelab.platform.SurfaceSegmenterProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 /**
  * Lightweight manual dependency-injection container scoped to the application lifecycle.
  */
 class AppContainer(context: Context) {
     val appContext: Context = context.applicationContext
+    private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val database: ChromaDatabase by lazy { ChromaDatabase.getInstance(appContext) }
     val swatchDao: SwatchDao by lazy { database.swatchDao() }
@@ -31,13 +36,13 @@ class AppContainer(context: Context) {
         ChromaPreferencesRepository(appContext)
     }
     val entitlementRepository: EntitlementRepository by lazy {
-        FlavorPlatformFactory.createEntitlementRepository(appContext)
+        FlavorPlatformFactory.createEntitlementRepository(appContext, repositoryScope)
     }
     val telemetryHook: AppTelemetryHook by lazy {
         FlavorPlatformFactory.createTelemetryHook(appContext)
     }
     val accountAuthRepository: AccountAuthRepository by lazy {
-        FlavorPlatformFactory.createAuthRepository(appContext, telemetryHook)
+        FlavorPlatformFactory.createAuthRepository(appContext, telemetryHook, repositoryScope)
     }
     val cloudSyncRepository: CloudSyncRepository by lazy {
         FlavorPlatformFactory.createCloudSyncRepository(
@@ -45,6 +50,7 @@ class AppContainer(context: Context) {
             swatchDao = swatchDao,
             preferencesRepository = preferencesRepository,
             telemetryHook = telemetryHook,
+            scope = repositoryScope,
         )
     }
     val inAppReviewHelper: InAppReviewHelper by lazy {
@@ -74,6 +80,7 @@ class AppContainer(context: Context) {
     }
 
     fun close() {
+        repositoryScope.cancel()
         if (ttsInitialized) {
             ttsSpeaker.shutdown()
         }

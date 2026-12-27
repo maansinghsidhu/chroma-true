@@ -3,6 +3,9 @@ package io.appfactory.chromatruelab.platform
 import android.content.Context
 import io.appfactory.chromatruelab.data.local.SwatchDao
 import io.appfactory.chromatruelab.data.preferences.ChromaPreferencesRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -108,6 +111,7 @@ object FlavorPlatformFactory {
     fun createAuthRepository(
         @Suppress("UNUSED_PARAMETER") context: Context,
         @Suppress("UNUSED_PARAMETER") telemetryHook: AppTelemetryHook,
+        @Suppress("UNUSED_PARAMETER") scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     ): AccountAuthRepository = FossLocalAccountRepository()
 
     fun createCloudSyncRepository(
@@ -115,6 +119,7 @@ object FlavorPlatformFactory {
         @Suppress("UNUSED_PARAMETER") swatchDao: SwatchDao,
         @Suppress("UNUSED_PARAMETER") preferencesRepository: ChromaPreferencesRepository,
         @Suppress("UNUSED_PARAMETER") telemetryHook: AppTelemetryHook,
+        @Suppress("UNUSED_PARAMETER") scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     ): CloudSyncRepository = FossNoOpCloudSyncRepository()
 
     fun createTelemetryHook(@Suppress("UNUSED_PARAMETER") context: Context): AppTelemetryHook {
@@ -124,5 +129,8 @@ object FlavorPlatformFactory {
 
     fun createInAppReviewHelper(): InAppReviewHelper = PlatformInAppReviewHelper()
 
-    fun createEntitlementRepository(context: Context): EntitlementRepository = PlatformEntitlementRepository(context.applicationContext)
+    fun createEntitlementRepository(
+        context: Context,
+        scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    ): EntitlementRepository = PlatformEntitlementRepository(context.applicationContext, scope)
 }

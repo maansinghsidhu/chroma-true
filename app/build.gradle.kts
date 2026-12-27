@@ -1,4 +1,5 @@
 import com.diffplug.spotless.LineEnding
+import java.time.Duration
 import java.util.Properties
 
 plugins {
@@ -151,10 +152,12 @@ android {
             isReturnDefaultValues = true
             all { testTask ->
                 testTask.maxHeapSize = "2048m"
+                testTask.forkEvery = 2L
                 testTask.jvmArgs("-XX:+UseG1GC")
+                testTask.timeout.set(Duration.ofMinutes(8))
                 val testTmpDir =
                     layout.buildDirectory
-                        .dir("tmp/test-tmp")
+                        .dir("tmp/test-tmp/${testTask.name}")
                         .get()
                         .asFile
                 testTask.doFirst { testTmpDir.mkdirs() }
@@ -268,6 +271,9 @@ tasks.matching { it.name.startsWith("kspPlay") }.configureEach {
 }
 tasks.matching { it.name.startsWith("kspPlayRelease") }.configureEach {
     mustRunAfter(tasks.matching { it.name.startsWith("kspPlayDebug") })
+}
+tasks.matching { it.name == "testPlayDebugUnitTest" }.configureEach {
+    mustRunAfter(tasks.matching { it.name == "testFossDebugUnitTest" })
 }
 
 // Aggregate dual-flavor debug unit tests for standard `testDebugUnitTest` release gates

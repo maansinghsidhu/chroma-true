@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -42,41 +43,50 @@ class AppRootUiTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
+    private var activeContainer: AppContainer? = null
+
+    private fun createContainer(context: Context): AppContainer = AppContainer(context).also { activeContainer = it }
+
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         ChromaDatabase.closeAndReset()
-        resetContainerState(context, shutdownTts = false)
+        resetContainerState(context, waitForRoomSettle = false)
     }
 
     @After
     fun tearDown() {
         composeRule.activityRule.scenario.moveToState(Lifecycle.State.DESTROYED)
         Shadows.shadowOf(Looper.getMainLooper()).idle()
+        activeContainer?.close()
+        activeContainer = null
         val context = ApplicationProvider.getApplicationContext<Context>()
-        resetContainerState(context, shutdownTts = true)
+        resetContainerState(context, waitForRoomSettle = true)
         ChromaDatabase.closeAndReset()
     }
 
     private fun resetContainerState(
         context: Context,
-        shutdownTts: Boolean,
+        waitForRoomSettle: Boolean,
     ) {
         runBlocking {
-            val container = AppContainer(context)
-            withContext(Dispatchers.IO) {
-                runCatching { container.swatchDao.getAllSwatchesSync() }
-                if (shutdownTts) {
-                    // Allow any cancelled Room/arch_disk_io Flow queries from the destroyed Activity to settle
-                    delay(120L)
+            withTimeout(10_000L) {
+                val container = AppContainer(context)
+                try {
+                    withContext(Dispatchers.IO) {
+                        runCatching { container.swatchDao.getAllSwatchesSync() }
+                        if (waitForRoomSettle) {
+                            // Allow cancelled Room/arch_disk_io Flow queries from destroyed Activity to settle
+                            delay(120L)
+                        }
+                    }
+                    container.entitlementRepository.setPreviewTier(AppTier.FREE)
+                    container.accountAuthRepository.signOut()
+                    container.preferencesRepository.updateSettings { ChromaUserSettings() }
+                    container.preferencesRepository.clearCalibration()
+                } finally {
+                    container.close()
                 }
-            }
-            container.entitlementRepository.setPreviewTier(AppTier.FREE)
-            container.accountAuthRepository.signOut()
-            container.preferencesRepository.updateSettings { ChromaUserSettings() }
-            container.preferencesRepository.clearCalibration()
-            if (shutdownTts) {
-                container.ttsSpeaker.shutdown()
             }
         }
         Shadows.shadowOf(Looper.getMainLooper()).idle()
@@ -85,7 +95,7 @@ class AppRootUiTest {
     @Test
     fun studio_initialRenderAndFreeTierFlow() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val container = AppContainer(context)
+        val container = createContainer(context)
         composeRule.setContent {
             ChromaTrueApp(container = container)
         }
@@ -133,7 +143,7 @@ class AppRootUiTest {
     @Test
     fun proTierUnlock_unlocksSurfaceAiMultiLightAndExports() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val container = AppContainer(context)
+        val container = createContainer(context)
         composeRule.setContent {
             ChromaTrueApp(container = container)
         }
@@ -168,7 +178,7 @@ class AppRootUiTest {
     @Config(qualifiers = "w900dp-h700dp-xxhdpi")
     fun darkTheme_wideLayout_andAccessibilitySemantics() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val container = AppContainer(context)
+        val container = createContainer(context)
         composeRule.setContent {
             ChromaTrueTheme(darkTheme = true) {
                 ChromaTrueApp(
@@ -187,7 +197,7 @@ class AppRootUiTest {
     @Config(qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 1.5f)
     fun compactHighFontScale_scrollsActionsAndSavesToBoards() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val container = AppContainer(context)
+        val container = createContainer(context)
         composeRule.setContent {
             ChromaTrueApp(container = container)
         }
@@ -206,7 +216,7 @@ class AppRootUiTest {
     @Test
     fun accountSection_matchesFlavorCapabilitiesWithoutDeadControls() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val container = AppContainer(context)
+        val container = createContainer(context)
         composeRule.setContent {
             ChromaTrueApp(container = container)
         }
@@ -236,7 +246,7 @@ class AppRootUiTest {
     @Test
     fun studio_resistorAndProSurfaceAi_renderAndExtract() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val container = AppContainer(context)
+        val container = createContainer(context)
         runBlocking { container.entitlementRepository.setPreviewTier(AppTier.PRO) }
         composeRule.setContent {
             ChromaTrueApp(container = container)
