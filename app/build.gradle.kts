@@ -162,6 +162,12 @@ android {
                         .asFile
                 testTask.doFirst { testTmpDir.mkdirs() }
                 testTask.systemProperty("java.io.tmpdir", testTmpDir.absolutePath)
+                val robolectricRepoUrl =
+                    System
+                        .getenv("ROBOLECTRIC_DEPENDENCY_REPO_URL")
+                        ?.takeIf { it.isNotBlank() }
+                        ?: "https://maven-central.storage-download.googleapis.com/maven2"
+                testTask.systemProperty("robolectric.dependency.repo.url", robolectricRepoUrl)
             }
         }
     }

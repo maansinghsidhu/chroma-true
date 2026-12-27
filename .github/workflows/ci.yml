@@ -41,6 +41,8 @@ jobs:
         run: chmod +x gradlew
 
       - name: Fast-fail static analysis, compile & unit tests
+        env:
+          ROBOLECTRIC_DEPENDENCY_REPO_URL: https://maven-central.storage-download.googleapis.com/maven2
         run: ./gradlew spotlessCheck detekt lintFossDebug testFossDebugUnitTest testPlayDebugUnitTest --no-daemon
 
   release-and-maestro:
