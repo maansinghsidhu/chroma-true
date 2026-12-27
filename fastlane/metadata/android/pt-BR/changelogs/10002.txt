@@ -1,0 +1,1 @@
+Versão 1.0.2: Suporte completo a páginas de memória de 16 KB no Android 15+ e melhorias de desempenho offline.

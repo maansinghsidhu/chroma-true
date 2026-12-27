@@ -1,0 +1,1 @@
+Version 1.0.2: Volle Unterstützung für 16-KB-Speicherseiten unter Android 15+ sowie Leistungs- und Stabilitätsverbesserungen.

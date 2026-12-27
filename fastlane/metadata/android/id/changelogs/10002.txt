@@ -1,0 +1,1 @@
+Versi 1.0.2: Dukungan penuh ukuran halaman memori 16 KB untuk perangkat Android 15+ serta peningkatan performa.

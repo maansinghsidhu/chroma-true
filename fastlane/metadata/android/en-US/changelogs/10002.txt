@@ -1,0 +1,1 @@
+Version 1.0.2: Added full 16 KB memory page size support for Android 15+ devices and hardened offline color lab performance.

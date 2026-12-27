@@ -25,14 +25,10 @@ val wantsPlayPlugins =
         }
 if (file("src/play/google-services.json").exists() && wantsPlayPlugins) {
     apply(plugin = "com.google.gms.google-services")
-    apply(plugin = "com.google.firebase.crashlytics")
     tasks
         .matching { task ->
             task.name.contains("Foss", ignoreCase = true) &&
-                (
-                    task.name.contains("GoogleServices", ignoreCase = true) ||
-                        task.name.contains("Crashlytics", ignoreCase = true)
-                )
+                task.name.contains("GoogleServices", ignoreCase = true)
         }.configureEach {
             enabled = false
         }
@@ -46,8 +42,8 @@ android {
         applicationId = "io.appfactory.chromatruelab"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10001
-        versionName = "1.0.1"
+        versionCode = 10002
+        versionName = "1.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "BILLING_ENABLED", "false")
@@ -258,8 +254,6 @@ dependencies {
     "playImplementation"(platform(libs.firebase.bom))
     "playImplementation"(libs.firebase.auth)
     "playImplementation"(libs.firebase.firestore)
-    "playImplementation"(libs.firebase.analytics)
-    "playImplementation"(libs.firebase.crashlytics)
     "playImplementation"(libs.firebase.config)
     "playImplementation"(libs.play.billing.ktx)
     "playImplementation"("com.google.android.play:review-ktx:2.0.2")

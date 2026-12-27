@@ -1,0 +1,1 @@
+Sürüm 1.0.2: Android 15+ cihazlar için tam 16 KB bellek sayfası boyutu desteği ve performans iyileştirmeleri.

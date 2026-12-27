@@ -1,0 +1,1 @@
+Version 1.0.2 : Prise en charge complète des pages mémoire de 16 Ko pour Android 15+ et améliorations des performances.

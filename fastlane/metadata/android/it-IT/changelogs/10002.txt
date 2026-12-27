@@ -1,0 +1,1 @@
+Versione 1.0.2: Supporto completo per pagine di memoria da 16 KB su Android 15+ e miglioramenti delle prestazioni.

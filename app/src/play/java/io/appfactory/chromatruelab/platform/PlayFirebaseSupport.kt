@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
-import android.os.Bundle
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
@@ -13,14 +12,12 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
-import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import io.appfactory.chromatruelab.BuildConfig
@@ -145,49 +142,14 @@ class PlayFirebaseTelemetryHook(
         }
     }
 
-    override fun logScreenView(screenName: String) {
-        if (!isInitialized) return
-        try {
-            val bundle = Bundle().apply { putString(FirebaseAnalytics.Param.SCREEN_NAME, screenName) }
-            FirebaseAnalytics.getInstance(appContext).logEvent(FirebaseAnalytics.Event.SCREEN_VIEW, bundle)
-        } catch (_: IllegalStateException) {
-            // Safe no-op when FirebaseAnalytics is unavailable
-        }
-    }
+    override fun logScreenView(screenName: String) = Unit
 
     override fun logColorAction(
         actionName: String,
         catalogSource: String?,
-    ) {
-        if (!isInitialized) return
-        try {
-            val bundle =
-                Bundle().apply {
-                    putString("action_name", actionName)
-                    if (!catalogSource.isNullOrBlank()) putString("catalog_source", catalogSource)
-                }
-            FirebaseAnalytics.getInstance(appContext).logEvent("chroma_action", bundle)
-        } catch (_: IllegalStateException) {
-            // Safe no-op when FirebaseAnalytics is unavailable
-        }
-    }
+    ) = Unit
 
-    override fun setUserId(uid: String?) {
-        if (!isInitialized) return
-        try {
-            FirebaseAnalytics.getInstance(appContext).setUserId(uid)
-            FirebaseCrashlytics.getInstance().setUserId(uid.orEmpty())
-        } catch (_: IllegalStateException) {
-            // Safe no-op when Firebase instances are unavailable
-        }
-    }
+    override fun setUserId(uid: String?) = Unit
 
-    override fun recordNonFatal(throwable: Throwable) {
-        if (!isInitialized) return
-        try {
-            FirebaseCrashlytics.getInstance().recordException(throwable)
-        } catch (_: IllegalStateException) {
-            // Safe no-op when Crashlytics is unavailable
-        }
-    }
+    override fun recordNonFatal(throwable: Throwable) = Unit
 }

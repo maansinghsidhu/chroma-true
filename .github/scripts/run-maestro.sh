@@ -194,6 +194,32 @@ make_contact_sheet("maestro-artifacts/buttons/*.png", "maestro-artifacts/buttons
 make_contact_sheet("maestro-artifacts/i18n/*.png", "maestro-artifacts/i18n_contact_sheet.png", cols=6)
 PYEOF
 
+# Verify signed PlayRelease APK cold-launches cleanly on KVM google_apis emulator with 0 crashes
+PLAY_REL_APK=$(find app/build/outputs/apk/play/release -name "*.apk" ! -name "*unsigned*" | head -n 1 || true)
+if [ -n "$PLAY_REL_APK" ]; then
+  PLAY_PKG="com.chromatrue"
+  echo "=== Verifying signed PlayRelease cold-launch on KVM emulator: $PLAY_REL_APK ($PLAY_PKG) ==="
+  adb install -r "$PLAY_REL_APK"
+  adb logcat -c
+  adb shell am start -W -n "${PLAY_PKG}/io.appfactory.chromatruelab.MainActivity"
+  sleep 6
+  adb exec-out screencap -p > maestro-artifacts/play-release-launch.png || true
+  adb shell uiautomator dump /sdcard/play_ui.xml >/dev/null 2>&1 || true
+  if ! adb shell cat /sdcard/play_ui.xml 2>/dev/null | grep -q "$PLAY_PKG"; then
+    echo "::error::PlayRelease UI did not render active window for $PLAY_PKG!"
+    adb logcat -d | tail -n 120
+    exit 1
+  fi
+  PLAY_CRASH=$(adb logcat -d | grep -E "FATAL EXCEPTION|Process: $PLAY_PKG|ANR in $PLAY_PKG" || true)
+  if echo "$PLAY_CRASH" | grep -q "$PLAY_PKG"; then
+    echo "::error::PlayRelease cold-launch CRASHED for $PLAY_PKG!"
+    adb logcat -d | grep -A 30 -E "FATAL EXCEPTION|ANR in $PLAY_PKG" | head -n 80
+    exit 1
+  fi
+  echo "PASS: PlayRelease cold-launch & 0-crash assertion verified for $PLAY_PKG."
+  adb uninstall "$PLAY_PKG" >/dev/null 2>&1 || true
+fi
+
 if [ "$I18N_FAIL" -ne 0 ]; then
   exit 1
 fi
