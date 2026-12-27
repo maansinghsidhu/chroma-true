@@ -150,8 +150,7 @@ android {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
             all { testTask ->
-                testTask.maxHeapSize = "1536m"
-                testTask.forkEvery = 1L
+                testTask.maxHeapSize = "2048m"
                 testTask.jvmArgs("-XX:+UseG1GC")
                 val testTmpDir =
                     layout.buildDirectory
