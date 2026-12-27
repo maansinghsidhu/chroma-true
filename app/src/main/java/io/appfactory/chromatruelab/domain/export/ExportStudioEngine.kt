@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 
 @Serializable
 data class ExportSwatchItem(
@@ -79,7 +80,7 @@ object ExportStudioEngine {
                 val safeName = ExportFormatHelpers.escapeXml(item.name.take(24))
                 val matchText =
                     if (item.ralCode.isNotBlank()) {
-                        "${item.ralCode} • ΔE ${"%.1f".format(item.deltaE)}"
+                        "${item.ralCode} • ΔE ${"%.1f".format(Locale.US, item.deltaE)}"
                     } else {
                         item.lightingTag
                     }
@@ -192,9 +193,19 @@ object ExportStudioEngine {
         ),
     )
 
+    private const val MAX_BACKUP_JSON_CHARS = 5 * 1024 * 1024
+    private const val MAX_BACKUP_SWATCHES = 2_500
+
     fun parseBackupJson(rawJson: String): ChromaBackupPayload {
+        if (rawJson.length > MAX_BACKUP_JSON_CHARS) {
+            throw SerializationException("Backup JSON exceeds maximum allowed size.")
+        }
         ExportFormatHelpers.assertBoundedBackupJson(rawJson)
-        return jsonFormat.decodeFromString(rawJson)
+        val payload = jsonFormat.decodeFromString<ChromaBackupPayload>(rawJson)
+        if (payload.swatches.size > MAX_BACKUP_SWATCHES) {
+            throw SerializationException("Backup JSON exceeds maximum swatch count.")
+        }
+        return payload
     }
 
     fun fromSampled(

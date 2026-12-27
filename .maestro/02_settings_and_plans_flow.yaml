@@ -3,6 +3,11 @@ appId: io.appfactory.chromatruelab
 # Flow 2: Settings, Themes, Language Dialog, Legal Sheets, Cache Clear, Plans & Pro Toggle
 - launchApp:
     clearState: true
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Close app"
 
 - tapOn:
     id: "nav_tab_settings"

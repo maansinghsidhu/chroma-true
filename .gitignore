@@ -6,7 +6,10 @@ build/
 app/build/
 *.keystore
 *.jks
+keystore/
 keystore.properties
 app/src/play/google-services.json
 graphify-out/
 .qa-artifacts/
+maestro-artifacts/
+.release-gate/

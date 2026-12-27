@@ -42,6 +42,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -119,6 +122,18 @@ fun ChromaTrueApp(
         val authViewModel: AuthViewModel = viewModel(factory = AuthViewModel.Factory(container))
         val subscriptionViewModel: SubscriptionViewModel =
             viewModel(factory = SubscriptionViewModel.Factory(container))
+
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner, subscriptionViewModel) {
+            val observer =
+                LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        subscriptionViewModel.refreshEntitlements()
+                    }
+                }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
         val navController = rememberNavController()
         val snackbarHostState = remember { SnackbarHostState() }
         val isWide = widthSizeClass != WindowWidthSizeClass.Compact

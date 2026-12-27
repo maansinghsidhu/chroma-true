@@ -15,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 import kotlin.math.abs
 
 class VisionAndExportUnitTest {
@@ -333,6 +334,31 @@ class VisionAndExportUnitTest {
             aperture = ApertureSize.PX_25,
         )
         assertEquals(ColorScience.argb(128, 128, 128), tinyYuv)
+    }
+
+    @Test
+    fun backupEngine_enforcesPayloadBoundsAndLocaleSafeSvgFormatting() {
+        val prevLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.FRANCE)
+            val svg = ExportStudioEngine.toSvgBoard(
+                boardTitle = "Atelier",
+                swatches = listOf(sampleSwatch("Sample", 0xFF336699.toInt())),
+            )
+            assertTrue(svg.contains("<svg "))
+            assertTrue(svg.contains("0."))
+
+            val oversized = " ".repeat(2 * 1024 * 1024 + 8)
+            var thrown = false
+            try {
+                ExportStudioEngine.parseBackupJson(oversized)
+            } catch (_: IllegalArgumentException) {
+                thrown = true
+            }
+            assertTrue(thrown)
+        } finally {
+            Locale.setDefault(prevLocale)
+        }
     }
 
     private fun buildGlareShadowGrid(

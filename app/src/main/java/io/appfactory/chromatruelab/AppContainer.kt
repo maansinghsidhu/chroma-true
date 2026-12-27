@@ -15,7 +15,6 @@ import io.appfactory.chromatruelab.platform.CloudSyncRepository
 import io.appfactory.chromatruelab.platform.EntitlementRepository
 import io.appfactory.chromatruelab.platform.FlavorPlatformFactory
 import io.appfactory.chromatruelab.platform.InAppReviewHelper
-import io.appfactory.chromatruelab.platform.LocalPreviewEntitlementRepository
 import io.appfactory.chromatruelab.platform.SurfaceSegmenterProvider
 
 /**
@@ -32,7 +31,7 @@ class AppContainer(context: Context) {
         ChromaPreferencesRepository(appContext)
     }
     val entitlementRepository: EntitlementRepository by lazy {
-        LocalPreviewEntitlementRepository(appContext)
+        FlavorPlatformFactory.createEntitlementRepository(appContext)
     }
     val telemetryHook: AppTelemetryHook by lazy {
         FlavorPlatformFactory.createTelemetryHook(appContext)

@@ -1,5 +1,6 @@
 package io.appfactory.chromatruelab.ui.screens.subscription
 
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -7,6 +8,7 @@ import io.appfactory.chromatruelab.AppContainer
 import io.appfactory.chromatruelab.R
 import io.appfactory.chromatruelab.platform.AppLocaleManager
 import io.appfactory.chromatruelab.platform.AppTier
+import io.appfactory.chromatruelab.platform.BillingCatalogState
 import io.appfactory.chromatruelab.platform.BillingPlan
 import io.appfactory.chromatruelab.platform.DistributionInfo
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +22,7 @@ data class SubscriptionUiState(
     val isBillingLive: Boolean = false,
     val isFoss: Boolean = DistributionInfo.IS_FOSS,
     val selectedPlan: BillingPlan = BillingPlan.YEARLY,
+    val billingCatalog: BillingCatalogState = BillingCatalogState(),
     val isProcessing: Boolean = false,
     val statusMessage: String? = null,
 )
@@ -32,6 +35,8 @@ class SubscriptionViewModel(
             SubscriptionUiState(
                 tier = container.entitlementRepository.tier.value,
                 isBillingLive = container.entitlementRepository.isBillingLive,
+                selectedPlan = container.entitlementRepository.selectedPlan.value,
+                billingCatalog = container.entitlementRepository.billingCatalog.value,
             ),
         )
     val uiState: StateFlow<SubscriptionUiState> = _uiState.asStateFlow()
@@ -42,22 +47,58 @@ class SubscriptionViewModel(
                 _uiState.update { it.copy(tier = currentTier) }
             }
         }
+        viewModelScope.launch {
+            container.entitlementRepository.selectedPlan.collect { plan ->
+                _uiState.update { it.copy(selectedPlan = plan) }
+            }
+        }
+        viewModelScope.launch {
+            container.entitlementRepository.billingCatalog.collect { catalog ->
+                _uiState.update { it.copy(billingCatalog = catalog) }
+            }
+        }
     }
 
     fun selectPlan(plan: BillingPlan) {
         _uiState.update { it.copy(selectedPlan = plan) }
+        viewModelScope.launch {
+            container.entitlementRepository.selectPlan(plan)
+        }
     }
 
-    fun requestUpgrade() {
+    fun requestUpgrade(activity: Activity? = null) {
         val state = _uiState.value
         val ctx = AppLocaleManager.wrapContext(container.appContext)
-        val msg =
-            if (state.isBillingLive) {
-                ctx.getString(R.string.sub_msg_checkout_format, ctx.getString(state.selectedPlan.titleRes))
-            } else {
-                ctx.getString(R.string.sub_msg_billing_soon)
-            }
-        _uiState.update { it.copy(statusMessage = msg) }
+        if (!state.isBillingLive) {
+            _uiState.update { it.copy(statusMessage = ctx.getString(R.string.sub_msg_billing_soon)) }
+            return
+        }
+        if (_uiState.value.isProcessing) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProcessing = true) }
+            val res = container.entitlementRepository.purchaseOrPreviewUpgrade(state.selectedPlan, activity)
+            val msg =
+                res.fold(
+                    onSuccess = { newTier ->
+                        if (newTier == AppTier.PRO) {
+                            ctx.getString(R.string.sub_msg_restored_pro)
+                        } else {
+                            ctx.getString(
+                                R.string.sub_msg_checkout_format,
+                                ctx.getString(state.selectedPlan.titleRes),
+                            )
+                        }
+                    },
+                    onFailure = { err -> err.message ?: ctx.getString(R.string.sub_msg_restore_error) },
+                )
+            _uiState.update { it.copy(isProcessing = false, statusMessage = msg) }
+        }
+    }
+
+    fun refreshEntitlements() {
+        viewModelScope.launch {
+            container.entitlementRepository.refreshEntitlements()
+        }
     }
 
     fun restorePurchases() {
@@ -75,7 +116,7 @@ class SubscriptionViewModel(
                             ctx.getString(R.string.sub_msg_restored_free)
                         }
                     },
-                    onFailure = { ctx.getString(R.string.sub_msg_restore_error) },
+                    onFailure = { err -> err.message ?: ctx.getString(R.string.sub_msg_restore_error) },
                 )
             _uiState.update { it.copy(isProcessing = false, statusMessage = msg) }
         }

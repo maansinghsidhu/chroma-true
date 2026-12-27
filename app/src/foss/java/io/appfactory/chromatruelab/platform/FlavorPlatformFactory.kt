@@ -123,4 +123,7 @@ object FlavorPlatformFactory {
     }
 
     fun createInAppReviewHelper(): InAppReviewHelper = PlatformInAppReviewHelper()
+
+    fun createEntitlementRepository(context: Context): EntitlementRepository =
+        PlatformEntitlementRepository(context.applicationContext)
 }

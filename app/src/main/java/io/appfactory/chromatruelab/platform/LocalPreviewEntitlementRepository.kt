@@ -1,11 +1,11 @@
 package io.appfactory.chromatruelab.platform
 
+import android.app.Activity
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import io.appfactory.chromatruelab.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,14 +31,19 @@ class LocalPreviewEntitlementRepository(
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) : EntitlementRepository {
     private val tierKey = stringPreferencesKey("preview_tier")
+    private val planKey = stringPreferencesKey("selected_plan")
     private val tierMutex = Mutex()
     private var hasExplicitWrite: Boolean = false
     private val _tier = MutableStateFlow(AppTier.FREE)
     private val _source = MutableStateFlow(EntitlementSource.DEFAULT_FREE)
+    private val _selectedPlan = MutableStateFlow(BillingPlan.YEARLY)
+    private val _billingCatalog = MutableStateFlow(BillingCatalogState())
 
     override val tier: StateFlow<AppTier> = _tier.asStateFlow()
     override val source: StateFlow<EntitlementSource> = _source.asStateFlow()
-    override val isBillingLive: Boolean = BuildConfig.BILLING_ENABLED
+    override val selectedPlan: StateFlow<BillingPlan> = _selectedPlan.asStateFlow()
+    override val billingCatalog: StateFlow<BillingCatalogState> = _billingCatalog.asStateFlow()
+    override val isBillingLive: Boolean = false
 
     init {
         scope.launch {
@@ -68,6 +73,19 @@ class LocalPreviewEntitlementRepository(
         }
     }
 
+    override suspend fun selectPlan(plan: BillingPlan) {
+        _selectedPlan.value = plan
+        runCatching {
+            context.entitlementDataStore.edit { prefs -> prefs[planKey] = plan.name }
+        }
+    }
+
+    override suspend fun purchaseOrPreviewUpgrade(plan: BillingPlan, activity: Activity?): Result<AppTier> {
+        selectPlan(plan)
+        setPreviewTier(AppTier.PRO)
+        return Result.success(AppTier.PRO)
+    }
+
     override suspend fun refreshEntitlements() {
         tierMutex.withLock {
             refreshUnlocked()
@@ -83,6 +101,11 @@ class LocalPreviewEntitlementRepository(
         val saved = prefs[tierKey]
         val parsed = runCatching { AppTier.valueOf(saved ?: AppTier.FREE.name) }.getOrDefault(AppTier.FREE)
         applyTier(parsed)
+        val savedPlan = prefs[planKey]
+        if (savedPlan != null) {
+            _selectedPlan.value =
+                runCatching { BillingPlan.valueOf(savedPlan) }.getOrDefault(BillingPlan.YEARLY)
+        }
     }
 
     override suspend fun restorePurchases(): Result<AppTier> {

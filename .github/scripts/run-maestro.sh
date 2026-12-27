@@ -48,6 +48,8 @@ except Exception:
 
 # Suppress emulator launcher ANR modals and dismiss any active system ANR dialog
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+adb shell settings put global anr_show_background 0 >/dev/null 2>&1 || true
+adb shell settings put secure show_first_crash_dialog 0 >/dev/null 2>&1 || true
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 sleep 2
 dismiss_system_dialogs

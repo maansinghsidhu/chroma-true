@@ -3,6 +3,11 @@ appId: io.appfactory.chromatruelab
 # Flow 1: Studio Optical Controls, Calibration, Daltonization, Resistor, Pro Sheet & Free Inspector
 - launchApp:
     clearState: true
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Close app"
 
 # Initial launch directly into Studio (no login/paywall gate)
 - assertVisible: "Studio"

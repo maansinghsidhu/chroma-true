@@ -1,6 +1,9 @@
 package io.appfactory.chromatruelab.ui.screens.subscription
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -10,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,6 +63,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -114,7 +119,7 @@ fun SubscriptionScreen(
                     PlayBillingPlansSection(
                         state = state,
                         onSelectPlan = viewModel::selectPlan,
-                        onUpgrade = viewModel::requestUpgrade,
+                        onUpgrade = { viewModel.requestUpgrade(context.findActivity()) },
                         onRestore = viewModel::restorePurchases,
                         onManageSubscription = {
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PLAY_SUBSCRIPTIONS_URL))
@@ -248,17 +253,23 @@ private fun FeatureComparisonMatrix() {
                 Text(
                     stringResource(R.string.sub_matrix_col_capability),
                     style = MaterialTheme.typography.labelMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
                     stringResource(R.string.sub_matrix_col_free),
                     style = ChromaTabularMetricStyle,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(54.dp),
                 )
                 Text(
                     stringResource(R.string.sub_matrix_col_pro),
                     style = ChromaTabularMetricStyle,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             HorizontalDivider()
@@ -314,12 +325,16 @@ private fun PlayBillingPlansSection(
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.sub_choose_plan_title), style = MaterialTheme.typography.titleMedium)
             BillingPlan.entries.forEach { plan ->
+                val priceLabel =
+                    state.billingCatalog.offers[plan]?.formattedPrice ?: plan.priceLabel
                 BillingPlanOptionCard(
                     plan = plan,
+                    priceLabel = priceLabel,
                     selected = state.selectedPlan == plan,
                     onSelect = { onSelectPlan(plan) },
                 )
             }
+            val selectedTitle = stringResource(state.selectedPlan.titleRes)
             Button(
                 onClick = onUpgrade,
                 enabled = !state.isProcessing,
@@ -328,38 +343,55 @@ private fun PlayBillingPlansSection(
                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.sub_btn_upgrade_format, stringResource(state.selectedPlan.titleRes)),
-                    maxLines = 1,
+                    text = stringResource(R.string.sub_btn_upgrade_format, selectedTitle),
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(
-                    onClick = onRestore,
-                    enabled = !state.isProcessing,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("subscription_restore_button"),
-                ) {
-                    Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.sub_btn_restore), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                OutlinedButton(
-                    onClick = onManageSubscription,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("subscription_manage_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.sub_btn_manage), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            PlayBillingSecondaryActionsRow(
+                isProcessing = state.isProcessing,
+                onRestore = onRestore,
+                onManageSubscription = onManageSubscription,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlayBillingSecondaryActionsRow(
+    isProcessing: Boolean,
+    onRestore: () -> Unit,
+    onManageSubscription: () -> Unit,
+) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedButton(
+            onClick = onRestore,
+            enabled = !isProcessing,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("subscription_restore_button"),
+        ) {
+            Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.sub_btn_restore), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        OutlinedButton(
+            onClick = onManageSubscription,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("subscription_manage_button"),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.sub_btn_manage), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -368,6 +400,7 @@ private fun PlayBillingPlansSection(
 @Composable
 private fun BillingPlanOptionCard(
     plan: BillingPlan,
+    priceLabel: String,
     selected: Boolean,
     onSelect: () -> Unit,
 ) {
@@ -426,12 +459,12 @@ private fun BillingPlanOptionCard(
                     text = stringResource(R.string.sub_plan_subtitle_format, stringResource(plan.cadenceRes)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(
-                text = plan.priceLabel,
+                text = priceLabel,
                 style = ChromaTabularMetricStyle.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -483,6 +516,12 @@ private fun LegalFooterRow(
             Text(stringResource(R.string.legal_privacy_title))
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 private data class FeatureComparisonItem(

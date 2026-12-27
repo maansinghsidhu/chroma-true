@@ -5,6 +5,11 @@ appId: io.appfactory.chromatruelab
     clearState: true
     permissions:
       android.permission.CAMERA: deny
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Close app"
 
 # Enable Pro Studio Preview first
 - tapOn:

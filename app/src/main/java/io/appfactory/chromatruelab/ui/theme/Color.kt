@@ -26,7 +26,7 @@ val DarkroomSecondaryInk = Color(0xFFC2C2C8)
 val DarkroomOutline = Color(0xFF434349)
 val DarkroomOutlineVariant = Color(0xFF333338)
 
-val CalibratedBlueLight = Color(0xFF0F62FE)
+val CalibratedBlueLight = Color(0xFF0B57E5)
 val CalibratedBlueContainerLight = Color(0xFFD8E6FF)
 val OnCalibratedBlueContainerLight = Color(0xFF001A4D)
 
@@ -40,7 +40,7 @@ val SlateContainerLight = Color(0xFFE2E8F0)
 val SlateControlDark = Color(0xFFB8C0CC)
 val SlateContainerDark = Color(0xFF333942)
 
-val AmberPrecisionLight = Color(0xFFB45309)
+val AmberPrecisionLight = Color(0xFF9A4404)
 val AmberContainerLight = Color(0xFFFEF3C7)
 val AmberPrecisionDark = Color(0xFFFBBF24)
 val OnAmberPrecisionDark = Color(0xFF3B2100)
@@ -51,7 +51,7 @@ val AlertRedContainerLight = Color(0xFFFEE2E2)
 val AlertRedDark = Color(0xFFF87171)
 val AlertRedContainerDark = Color(0xFF681414)
 
-val ExactGreenLight = Color(0xFF15803D)
+val ExactGreenLight = Color(0xFF116B32)
 val ExactGreenDark = Color(0xFF4ADE80)
 
 val ChromaLightColorScheme =
