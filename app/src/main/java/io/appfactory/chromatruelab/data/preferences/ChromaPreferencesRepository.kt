@@ -19,10 +19,12 @@ import io.appfactory.chromatruelab.domain.model.DaltonizationMode
 import io.appfactory.chromatruelab.domain.model.VisionFilterIntent
 import io.appfactory.chromatruelab.domain.model.WhiteBalanceCalibration
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 private val Context.chromaPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -56,7 +58,7 @@ class ChromaPreferencesRepository(
                 }
             }.map(::mapPreferences)
 
-    suspend fun getSettingsSync(): ChromaUserSettings = settingsFlow.first()
+    suspend fun getSettingsSync(): ChromaUserSettings = withContext(Dispatchers.IO) { settingsFlow.first() }
 
     suspend fun updateSettings(transform: (ChromaUserSettings) -> ChromaUserSettings) {
         safeEdit { prefs ->
@@ -87,7 +89,9 @@ class ChromaPreferencesRepository(
 
     private suspend fun safeEdit(block: (MutablePreferences) -> Unit) {
         try {
-            dataStore.edit(block)
+            withContext(Dispatchers.IO) {
+                dataStore.edit(block)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: IOException) {

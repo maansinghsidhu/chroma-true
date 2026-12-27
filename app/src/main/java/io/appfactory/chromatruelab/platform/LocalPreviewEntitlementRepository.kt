@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 private val Context.entitlementDataStore by preferencesDataStore(name = "entitlements")
@@ -64,8 +65,10 @@ class LocalPreviewEntitlementRepository(
         tierMutex.withLock {
             hasExplicitWrite = true
             try {
-                dataStore.edit { prefs ->
-                    prefs[tierKey] = tier.name
+                withContext(Dispatchers.IO) {
+                    dataStore.edit { prefs ->
+                        prefs[tierKey] = tier.name
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -80,8 +83,16 @@ class LocalPreviewEntitlementRepository(
 
     override suspend fun selectPlan(plan: BillingPlan) {
         _selectedPlan.value = plan
-        runCatching {
-            dataStore.edit { prefs -> prefs[planKey] = plan.name }
+        try {
+            withContext(Dispatchers.IO) {
+                dataStore.edit { prefs -> prefs[planKey] = plan.name }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: IOException) {
+            // Non-fatal DataStore disk error guard
+        } catch (_: IllegalStateException) {
+            // Safe guard for closed DataStore
         }
     }
 
@@ -99,10 +110,12 @@ class LocalPreviewEntitlementRepository(
 
     private suspend fun refreshUnlocked() {
         val prefs =
-            dataStore.data
-                .catch { error ->
-                    if (error is IOException) emit(emptyPreferences()) else throw error
-                }.first()
+            withContext(Dispatchers.IO) {
+                dataStore.data
+                    .catch { error ->
+                        if (error is IOException) emit(emptyPreferences()) else throw error
+                    }.first()
+            }
         val saved = prefs[tierKey]
         val parsed = runCatching { AppTier.valueOf(saved ?: AppTier.FREE.name) }.getOrDefault(AppTier.FREE)
         applyTier(parsed)
