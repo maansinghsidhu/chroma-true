@@ -1,0 +1,1 @@
+Versi 1.0.3: Penyelarasan penuh halaman memori 16 KB dan peningkatan tampilan tepi-ke-tepi Android 15+.

@@ -124,17 +124,26 @@ jobs:
                           endian = "<" if data[5] == 1 else ">"
                           e_phoff = struct.unpack_from(endian + "Q", data, 32)[0]
                           e_phentsize, e_phnum = struct.unpack_from(endian + "HH", data, 54)
-                          aligns = [
-                              struct.unpack_from(endian + "Q", data, e_phoff + i * e_phentsize + 48)[0]
-                              for i in range(e_phnum)
-                              if struct.unpack_from(endian + "I", data, e_phoff + i * e_phentsize)[0] == 1
-                          ]
+                          aligns = []
+                          for i in range(e_phnum):
+                              off = e_phoff + i * e_phentsize
+                              if struct.unpack_from(endian + "I", data, off)[0] == 1:
+                                  p_offset, p_vaddr = struct.unpack_from(endian + "QQ", data, off + 8)
+                                  p_align = struct.unpack_from(endian + "Q", data, off + 48)[0]
+                                  aligns.append(p_align)
+                                  if (p_vaddr % 0x4000) != (p_offset % 0x4000):
+                                      print(f"16KB ELF CONGRUENCE FAILURE in {entry}: vaddr={hex(p_vaddr)} off={hex(p_offset)}", file=sys.stderr)
+                                      sys.exit(1)
                           if not aligns or min(aligns) < 0x4000:
                               print(f"16KB ELF ALIGNMENT FAILURE in {entry}: {[hex(a) for a in aligns]}", file=sys.stderr)
                               sys.exit(1)
                           print(f"  16KB OK: {entry} {[hex(a) for a in aligns]}")
           print("PlayRelease 16KB ELF + policy + OAuth resource gate PASSED.")
           PY
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -n 1)
+          APK=$(find app/build/outputs/apk/play/release -name "*.apk" | head -n 1)
+          "$ZIPALIGN" -c -P 16 -v 4 "$APK" >/dev/null
+          echo "PlayRelease APK 16KB page zipalign check PASSED ($ZIPALIGN)."
 
       - name: FOSS Binary Purity Check
         run: |

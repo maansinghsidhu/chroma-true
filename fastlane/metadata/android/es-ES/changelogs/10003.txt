@@ -1,0 +1,1 @@
+Versión 1.0.3: Alineación completa de páginas de memoria de 16 KB y mejoras de pantalla completa en Android 15+.

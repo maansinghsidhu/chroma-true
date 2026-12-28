@@ -1,0 +1,1 @@
+Sürüm 1.0.3: Tam 16 KB bellek sayfası hizalaması ve Android 15+ uçtan uca ekran uyumluluğu iyileştirmeleri.

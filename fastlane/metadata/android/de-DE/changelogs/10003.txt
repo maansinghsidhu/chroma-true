@@ -1,0 +1,1 @@
+Version 1.0.3: Vollständige 16-KB-Speicherseitenausrichtung und Android-15+-Edge-to-Edge-Optimierung.

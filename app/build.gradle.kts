@@ -42,8 +42,8 @@ android {
         applicationId = "io.appfactory.chromatruelab"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10002
-        versionName = "1.0.2"
+        versionCode = 10003
+        versionName = "1.0.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "BILLING_ENABLED", "false")
@@ -57,6 +57,12 @@ android {
 
     androidResources {
         noCompress += listOf("tflite", "task")
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
     }
 
     flavorDimensions += "distribution"

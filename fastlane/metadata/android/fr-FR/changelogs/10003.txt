@@ -1,0 +1,1 @@
+Version 1.0.3 : Alignement complet des pages mémoire de 16 Ko et prise en charge bord à bord Android 15+.

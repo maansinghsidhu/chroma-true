@@ -1,0 +1,1 @@
+Version 1.0.3: Full 16 KB memory page size packaging alignment and Android 15+ edge-to-edge compliance hardening.

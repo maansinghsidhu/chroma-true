@@ -1,0 +1,1 @@
+Versione 1.0.3: Allineamento completo delle pagine di memoria da 16 KB e ottimizzazione edge-to-edge per Android 15+.
